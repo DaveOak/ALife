@@ -5,6 +5,8 @@ Plain HTML and JavaScript: no build step and nothing to install.
 
 - **[Tom Ray's Tierra](https://oakgames.co.uk/alife/tierra/)**: small programs copy themselves in a
   shared memory, mutate, and evolve parasites. Uses Ray's instruction set and ancestor.
+- **[Salis](https://oakgames.co.uk/alife/salis/)**: a world like Tierra, by Paul Oliver, where organisms
+  must walk through memory to reach things, so distance costs time.
 - **[Lenia](https://oakgames.co.uk/alife/lenia/)**: 15 stages from Conway's Game of Life to the smooth,
   gliding creatures of Bert Wang-Chak Chan's Lenia.
 - **[Life with genes](https://oakgames.co.uk/alife/genes/)**: Conway's Game of Life where each cell
@@ -51,6 +53,21 @@ in `config.php`. `usage.json` holds the counts, with visitors' addresses hashed,
 line for each request with its timing, tokens used and any error. To switch Explain off, rename
 `config.php`.
 
+## Salis
+
+`sim.js` is a new engine that follows the rules of [Salis version 3](https://github.com/PaulTOliver/salis-v3)
+by Paul Oliver. None of his code or ancestors are included, as his repositories have no licence. The
+ancestor here, 46 instructions long, was written for this page. The same seed and settings always give the
+same world.
+
+It was checked against his C code, built with memory joined into a ring, 32-bit numbers and this engine's
+random numbers. Memory and every organism matched at all 3,540 checks across 30 runs, including 24 that
+started from scrambled code.
+
+With 65,536 bytes and high mutation, six runs of 14 million rounds all survived. The mutation rate there is
+128 times the original's default per byte, so that things happen within minutes. With 16,384 bytes and
+very high mutation, 93 of 94 had collapsed to under 12 organisms within 4 million.
+
 ## Lenia
 
 Follows the [OpenLenia tutorial](https://github.com/OpenLenia/Lenia-Tutorial), "From Conway to Lenia".
@@ -92,6 +109,7 @@ cycle of four loops.
   from the tables in [Golly](https://golly.sourceforge.io/) and
   [CellPyLib](https://github.com/lantunes/cellpylib).
 - Tierra was created by [Tom Ray](https://www.tomray.me/tierra/index.html).
+- Salis was created by [Paul Oliver](https://github.com/PaulTOliver/salis-v3).
 - Lenia was created by [Bert Wang-Chak Chan](https://chakazul.github.io/lenia.html).
 - The creature data in `lenia/creatures.js` is from the OpenLenia tutorial, copyright (c) 2021 Open
   Science Lenia, under the MIT License included in that file.

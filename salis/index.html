@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Salis</title>
+<meta name="description" content="A browser version of Salis, Paul Oliver's relative of Tierra, where programs copy themselves and distance costs time.">
+<link rel="canonical" href="https://oakgames.co.uk/alife/salis/">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4c9d6,#25102f);--card:light-dark(#fff4f7,#371b45);--ink:light-dark(#2a1140,#fbe6ee);--soft:light-dark(#65436f,#d3adc6);--own:light-dark(#7a2f8f,#d58be0);--bor:light-dark(#007568,#3fd0bd);--line:light-dark(#dba3b8,#5b3568)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px max(16px,3vw) 48px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}h2{font-size:20px;line-height:1.2;margin:0 0 8px}p{margin:6px 0 0;max-width:68ch}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
+.card{background:var(--card);border-radius:14px;padding:18px}
+#dish{display:block;width:100%;aspect-ratio:1;border-radius:14px;cursor:crosshair;background:#05060a;touch-action:none;image-rendering:pixelated}
+.side{display:grid;gap:16px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input[type=text]{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:transparent;padding:0 14px}
+option{background:var(--card)}a{color:inherit;text-underline-offset:3px}button{cursor:pointer}button.main{background:var(--ink);color:var(--card);border-color:var(--ink);min-width:88px}
+:focus-visible{outline:3px solid var(--bor);outline-offset:2px}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:4px 12px;align-items:center;margin-top:12px}.set select,.set input{width:100%}input[type=range]{accent-color:var(--own);min-height:44px}
+small{font-size:14px;color:var(--soft)}
+#key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;min-height:24px;font-size:14px}#key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+#chart{display:block;width:100%;height:150px;margin-top:10px;border-radius:5px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.nums b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+#log{margin:0;padding:0;list-style:none;max-height:240px;overflow:auto}#log li{display:flex;gap:12px;padding:5px 0;border-top:1px solid var(--line)}#log span{color:var(--soft);min-width:5em;font-variant-numeric:tabular-nums}
+#code{margin:10px 0 0;padding:0;list-style:none;max-height:420px;overflow:auto;font-size:14px}#code li{display:grid;grid-template-columns:5px 2.5em 9.5em minmax(0,1fr);gap:8px;padding:2px 0;align-items:baseline}#code li::before{content:'';align-self:stretch;border-radius:2px}#code li.ip{background:var(--bg)}#code li.ip::before{background:var(--own)}#code li.sk::before{background:var(--bor)}#code code{font:14px ui-monospace,Menlo,monospace}#code span{color:var(--soft)}#doing{min-height:3em}
+#list{display:grid;gap:4px}#list button{display:grid;grid-template-columns:5.6em minmax(0,1fr) 3em;gap:10px;align-items:center;border:0;padding:0 8px;text-align:start}#list button[aria-pressed=true]{outline:2px solid var(--ink)}#list button[hidden]{display:none}#list span{font:14px ui-monospace,Menlo,monospace}#list i{display:block;height:14px;border-radius:3px}#list em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+#log div{flex:1}#log button{min-height:0;border:0;border-radius:4px;padding:0;font:14px ui-monospace,Menlo,monospace;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){.top,.low{grid-template-columns:minmax(0,1fr);gap:16px}}
+</style></head><body><main>
+<p style="margin:0 0 12px"><a href="../">Artificial life</a></p>
+<h1>Salis</h1>
+<p>Small programs copy themselves in a shared memory, as in <a href="../tierra/">Tierra</a>. The difference is distance: to look at, read or write a byte, an organism must first walk its seeker there, one step a turn. This is a new version of Paul Oliver's <a href="https://github.com/PaulTOliver/salis-v3">Salis</a>.</p>
+<div class="top">
+<canvas id="dish" width="1024" height="1024" role="img" aria-label="Live map of memory. Click an organism to read its code."></canvas>
+<div class="side">
+<section class="card"><div class="nums"><div><b id="nAll"></b><small>organisms</small></div><div><b id="nBor"></b><small>running others' code</small></div><div><b id="nRound"></b><small>rounds</small></div></div>
+<svg id="chart" viewBox="0 0 400 150" preserveAspectRatio="none" role="img" aria-label="Number of organisms of each length over time"></svg>
+<div id="key"></div></section>
+<section class="card"><div class="btns"><button id="play" class="main">Pause</button><button id="one">Step</button><button id="half">Kill half</button><button id="restart">Restart</button></div>
+<div class="set">
+<label for="speed">Speed <small id="speedV"></small></label><input id="speed" type="range" min="1" max="18" step="0.5" value="15">
+<label for="rays">Mutation <small id="raysV"></small></label><input id="rays" type="range" min="0" max="4" step="1" value="3">
+<label for="view">Colour by</label><select id="view"><option value="size">Length</option><option value="bor">Whose code it's running</option></select>
+<label for="seek">Seekers</label><select id="seek"><option value="1">Show as white dots</option><option value="0">Hide</option></select>
+<label for="world">Memory</label><select id="world"><option value="14">16,384 bytes</option><option value="16" selected>65,536 bytes</option><option value="18">262,144 bytes</option></select>
+</div></section>
+</div></div>
+<div class="low">
+<section class="card"><h2 id="who">Read an organism</h2><p id="doing">Click one on the map and the world pauses. Turn the speed right down and press Play to follow it.</p><ol id="code"></ol></section>
+<div class="side">
+<section class="card"><h2>Commonest kinds</h2><div id="list"></div><p><small>Each kind is one exact genome, named by its length and then a tag. Pick one to see its code and find it on the map. The teal part of a bar is the share running someone else's code.</small></p></section>
+<section class="card"><h2>What happened</h2><ol id="log"></ol></section>
+<section class="card"><h2>How it works</h2><p>Everyone gets one turn a round, oldest first. Anyone can read or run any byte, but only the owner can write to an owned one. When over half of memory is owned, the oldest die.</p><p>To find a place in code, an organism looks for a lock that fits its key, such as <b>lokb</b> for <b>keyb</b>. The nearest one wins, even if it belongs to a neighbour.</p><p>Memory runs in rows from the top left and joins up at the ends. Bright bars are organisms, and dim ones are children being built.</p></section>
+<section class="card"><h2>What to look for</h2><p>Now and then a wave of stunted organisms spreads, some just one instruction long. They live by running on into other code. Some waves mostly make copies of their neighbours. Others make more of themselves, and those can take over.</p><p>The world this page opens with has one at high mutation. Just after 12 million rounds, one-instruction organisms climb from none to over a thousand, far outnumbering the rest. By 13 million they've gone.</p><p>I ran the default world from six starts, for 14 million rounds each. The ancestor's length, 46, led almost throughout in five. In the sixth, 45 took over by dropping an instruction it didn't need. Shorter copies faster, but mutation only swaps instructions and never removes one, so that's a rare find.</p><p>Small worlds are riskier. With 16,384 bytes and very high mutation, 93 of the 94 I ran had collapsed to fewer than a dozen organisms within four million rounds.</p></section>
+</div></div>
+<p><small>The rules follow Paul Oliver's version 3, with memory joined into a ring and 32-bit numbers. The code and the ancestor were written for this page. In 30 test runs its memory and organisms matched the original program's at every check.</small></p>
+</main>
+<script src="sim.js"></script>
+<script>{
+const $=i=>document.getElementById(i),cv=$('dish'),ctx=cv.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,num=v=>v.toLocaleString('en-GB');
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),pack=c=>(255<<24|c[2]<<16|c[1]<<8|c[0])>>>0,mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const BLACK=rgb('#05060a'),HUES=['#e0201c','#f5c518','#35c6e8','#5fd35a','#c98be0','#ff8a1f','#3f78ff','#ff5fa8'],REST='#9aa3ad',OWNC='#8a4dff',BORC='#3fd0bd';
+const tones=h=>{const c=rgb(h);return[pack(c),pack(mix(c,BLACK,.22)),pack(mix(c,BLACK,.68))]},TONE=Object.fromEntries([...HUES,REST,OWNC,BORC].map(h=>[h,tones(h)]));
+const WHITE=pack([255,255,255]),FADED=pack([38,40,50]),small=document.createElement('canvas'),sctx=small.getContext('2d'),RATES=[['very low',28],['low',27],['medium',26],['high',25],['very high',24]];
+const ASK='Click one on the map and the world pauses. Turn the speed right down and press Play to follow it.';
+let w,img,px,side,seed=1,playing=!reduced,owed=0,last=0,hist,every,hue=new Map([[46,HUES[0]]]),seen,lead,rising,boom,lonely,picked=null,kind=null,shown='';
+const rate=()=>2**+$('speed').value,labels=()=>{$('speedV').textContent='up to '+num(Math.round(rate()))+' rounds a second';$('raysV').textContent=RATES[$('rays').value][0]};
+function build(){const order=+$('world').value;w=new Salis({order,rays:RATES[$('rays').value][1],seed,copies:2**(order-10)});side=2**(order/2);small.width=small.height=side;img=sctx.createImageData(side,side);px=new Uint32Array(img.data.buffer);
+ hist=[];every=2000;owed=0;hue=new Map([[46,HUES[0]]]);seen=new Set([46]);lead=w.kind(w.first);rising=[null,0];boom=lonely=false;picked=kind=null;shown='';clear();$('log').replaceChildren();
+ log(num(w.count)+' copies of the ancestor, ',lead,'.');note();draw()}
+// Text and kinds, in order; each kind becomes a link to its code, which outlives the organisms.
+function log(...parts){const li=document.createElement('li'),s=document.createElement('span'),d=document.createElement('div');s.textContent=num(w.round);li.append(s,d);
+ for(const p of parts){if(typeof p==='string'){d.append(p);continue}const l=document.createElement('button');l.textContent=p.name;l.title='Show the code of '+p.name;l.onclick=()=>{show(p);$('who').scrollIntoView({block:'nearest'})};d.append(l)}
+ $('log').prepend(li);while($('log').children.length>200)$('log').lastChild.remove()}
+function census(){const c=new Map();let bor=0;for(let id=w.first;id<=w.last;id++){const k=w.table[w.base(id)+OWNLEN];c.set(k,(c.get(k)||0)+1);if(w.borrowing(id))bor++}return{c,bor}}
+// Every two thousand rounds: a point for the chart, and anything worth a line in the log. The eight commonest
+// lengths get colours, and keep them while they stay in that list.
+function note(){const{c,bor}=census(),top=[...c].sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
+ const keep=top.slice(0,8).map(t=>t[0]),now=new Map(keep.filter(k=>hue.has(k)).map(k=>[k,hue.get(k)])),used=new Set(now.values());for(const k of keep)if(!now.has(k)){const h=HUES.find(h=>!used.has(h));used.add(h);now.set(k,h)}hue=now;
+ if(w.round%every===0){hist.push(top.slice(0,8).map(([k,n])=>[hue.get(k),n]).concat([[REST,w.count-top.slice(0,8).reduce((t,x)=>t+x[1],0)]]));if(hist.length>300){hist=hist.filter((_,i)=>i%2===0);every*=2}}
+ for(const[k,n]of top)if(n>=5&&!seen.has(k)){seen.add(k);log(`Length ${num(k)} gets going, with ${n} organisms.`)}
+ const t=w.top(1)[0];rising=t!==lead&&t.count>=5?[t,rising[0]===t?rising[1]+1:1]:[null,0];if(rising[1]>=10){log(t,' takes over from ',lead,`, with ${t.count} alive.`);lead=t}
+ const share=bor/w.count;if(!boom&&share>.3&&bor>=20){boom=true;log(`${bor} of ${w.count} organisms are running someone else's code.`)}else if(boom&&share<.08){boom=false;log('The borrowers have died back.')}
+ if(!lonely&&w.count<3&&w.round>1e4){lonely=true;log('Almost everyone is gone. Restart to try another world.')}else if(w.count>20)lonely=false}
+function draw(){const t=w.table,m=w.mask,byBor=$('view').value==='bor';px.fill(pack(BLACK));let bor=0;const c=new Map(),lent=new Map();
+ for(let id=w.first;id<=w.last;id++){const b=w.base(id),len=t[b+OWNLEN],out=w.borrowing(id);if(out)bor++;c.set(len,(c.get(len)||0)+1);const k=w.kind(id),tone=TONE[byBor?(out?BORC:OWNC):hue.get(len)||REST],away=kind&&k!==kind;if(out)lent.set(k,(lent.get(k)||0)+1);
+  for(let i=0,a=t[b+OWN];i<len;i++)px[a+i&m]=away?FADED:tone[id&1];if(away)continue;for(let i=0,a=t[b+KID],n=t[b+KIDLEN];i<n;i++)px[a+i&m]=tone[2]}
+ if($('seek').value==='1')for(let id=w.first;id<=w.last;id++)px[t[w.base(id)+SEEK]&m]=WHITE;
+ sctx.putImageData(img,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(small,0,0,1024,1024);
+ if(picked!==null&&picked>=w.first){const k=1024/side,b=w.base(picked);ctx.strokeStyle='#fff';ctx.lineWidth=3;outline(t[b+OWN],t[b+OWNLEN],k)}
+ $('nAll').textContent=num(w.count);$('nBor').textContent=num(bor);$('nRound').textContent=num(w.round);
+ $('key').innerHTML=byBor?`<span><i style="background:${OWNC}"></i>Its own</span><span><i style="background:${BORC}"></i>Someone else's</span>`:[...c].sort((a,b)=>b[1]-a[1]).filter(([k])=>hue.has(k)).slice(0,8).map(([k,n])=>`<span><i style="background:${hue.get(k)}"></i>${num(k)} long: ${num(n)}</span>`).join('');
+ list(lent);chart();follow()}
+function outline(a,len,k){for(let i=0;i<len;){const p=a+i&w.mask,x=p%side,n=Math.min(len-i,side-x);ctx.strokeRect(x*k-1.5,(p-x)/side*k-1.5,n*k+3,k+3);i+=n}}
+function chart(){const H=[...HUES,REST],max=Math.max(1,...hist.map(h=>h.reduce((t,x)=>t+x[1],0))),X=i=>(i/Math.max(1,hist.length-1)*400).toFixed(1),base=hist.map(()=>0),Y=()=>base.map(v=>(149-v/max*146).toFixed(1));
+ $('chart').innerHTML=H.map(c=>{const lo=Y();hist.forEach((h,i)=>{for(const x of h)if(x[0]===c)base[i]+=x[1]});return`<path d="M${Y().map((v,i)=>X(i)+' '+v).join('L')}L${lo.map((v,i)=>X(i)+' '+v).reverse().join('L')}Z" fill="${c}"/>`}).join('')}
+for(let i=0;i<8;i++){const b=document.createElement('button');b.append(document.createElement('span'),document.createElement('i'),document.createElement('em'));b.onclick=()=>{if(kind===b.k){kind=picked=null;shown='';clear();draw()}else show(b.k)};$('list').append(b)}
+function list(lent){const top=w.top(8),max=top[0].count;[...$('list').children].forEach((r,i)=>{const k=r.k=top[i];r.hidden=!k;if(!k)return;r.setAttribute('aria-pressed',k===kind);const[a,b,c]=r.children,h=hue.get(k.size)||REST,cut=(100-(lent.get(k)||0)/k.count*100).toFixed(0);a.textContent=k.name;b.style.cssText=`width:${Math.max(2,k.count/max*100)}%;background:linear-gradient(90deg,${h} ${cut}%,${BORC} ${cut}%)`;c.textContent=num(k.count)})}
+// Picking a kind lights it up on the map and follows one living member after another.
+function show(k){kind=k;picked=null;shown='';draw()}
+function clear(){$('code').replaceChildren();$('who').textContent='Read an organism';$('doing').textContent=ASK}
+// What an instruction does, in words, given the codes that follow it.
+const isReg=o=>o>0&&o<5;
+function meaning(c,i){const o=c[i],g=(skip,k)=>{for(let j=0;j<=k;j++){if(!isReg(c[i+skip+j]))return'r0';if(j===k)return'r'+(c[i+skip+j]-1)}},a=g(1,0),b=g(1,1),d=g(1,2),k=c[i+1],key=k>=32&&k<48?SALIS_OPS[k+16]:null;
+ switch(o){case 0:return'does nothing';case 1:case 2:case 3:case 4:return'names r'+(o-1);case 5:case 6:return key?`jump ${o===5?'back':'on'} to ${key}`:'no key follows: nothing';case 7:case 8:return key?`${g(2,0)} = where ${key} is, ${o===7?'looking back':'looking on'}`:'no key follows: nothing';
+ case 9:return`if ${a} is 0, skip the next one`;case 10:case 11:return`claim ${a} bytes to the ${o===10?'left':'right'}; ${b} = where`;case 12:return'swap its two blocks';case 13:return'give up the child block';case 14:return'let the child go';
+ case 15:case 16:case 17:case 18:return`${a} = ${b} ${'+−×÷'[o-15]} ${d}`;case 19:return`add 1 to ${a}`;case 20:return`take 1 from ${a}`;case 21:return`${a} = 1 if it was 0, else 0`;case 22:return`double ${a}`;case 23:return`halve ${a}`;case 24:return`${a} = 0`;case 25:return`${a} = 1`;
+ case 26:return`put ${a} on the stack`;case 27:return`take ${a} off the stack`;case 28:return`read the byte at ${a} into ${b}`;case 29:return`write ${b} to the byte at ${a}`;case 30:return`${b} = ${a}`;case 31:return`swap ${a} and ${b}`}
+ return o<48?'a key':'a lock, for keys to find'}
+function doing(b){const t=w.table,m=w.mask,ip=t[b+IP],c=Array.from({length:6},(_,i)=>w.mem[ip+i&m]&63),o=c[0],s=t[b+SEEK],key=c[1]>=32&&c[1]<48;
+ if(o>=5&&o<=8&&key)return`Walking its seeker ${o&1?'back':'on'} to find ${SALIS_OPS[c[1]+16]}: ${num(Math.abs((s-ip)|0))} bytes so far.`;
+ const a=isReg(c[1])?c[1]-1:0;if(o===10||o===11)return`Claiming memory: ${num(t[b+KIDLEN])} of ${num(t[b+R+a])} bytes.`;
+ if(o===28||o===29){const d=Math.abs((t[b+R+a]-s)|0);return`Walking its seeker ${num(d)} ${d===1?'byte':'bytes'} to ${o===28?'read':'write'}.`}return`Running ${SALIS_OPS[o]}.`}
+function follow(){if(kind&&(picked===null||picked<w.first)){picked=null;if(kind.count)for(let id=w.last;id>=w.first&&picked===null;id--)if(w.kind(id)===kind)picked=id}
+ if(!kind&&picked===null)return;
+ const live=picked!==null&&picked>=w.first;if(!kind&&!live){if(shown!=='dead'){shown='dead';$('doing').textContent='It has died. Click another.';for(const li of $('code').children)li.className=''}return}
+ const t=w.table,m=w.mask,b=live?w.base(picked):0,k=kind||w.kind(picked),len=k.size,n=Math.min(len,300),a=t[b+OWN];
+ // A kind shows the code it's born with; one organism shows its own code as it is now, mutations and all.
+ const c=Array.from({length:n+4},(_,i)=>i>=len?0:kind?k.code.charCodeAt(i)-48:w.mem[a+i&m]&63),id=(kind?k.name:picked)+c.join();
+ if(id!==shown){shown=id;$('who').textContent=kind?k.name:`Organism ${num(picked)}, born ${k.name}`;
+  $('code').replaceChildren(...c.slice(0,n).map((o,i)=>{const li=document.createElement('li'),q=document.createElement('span'),e=document.createElement('code'),s=document.createElement('span');q.textContent=i;e.textContent=SALIS_OPS[o];s.textContent=meaning(c,i);li.append(q,e,s);return li}))}
+ const ip=live?t[b+IP]-a&m:-1,sk=live?t[b+SEEK]-a&m:-1;[...$('code').children].forEach((li,i)=>{li.className=i===ip?'ip':i===sk?'sk':''});
+ const alive=k.count?`${num(k.count)} ${k.count===1?'organism':'organisms'} of this kind alive, ${num(k.peak)} at its peak.`:`None alive now. There were ${num(k.peak)} at its peak.`;
+ $('doing').textContent=live?`${doing(b)} ${w.borrowing(picked)?"It's running code outside its own body. ":''}Children so far: ${num(t[b+KIDS])}. ${alive}`:alive}
+function step(){w.run();if(w.round%2000===0)note()}
+function frame(t){const dt=Math.min(.1,(t-last)/1e3);last=t;if(playing){owed=Math.min(owed+dt*rate(),rate()/5+1);if(owed>=1){const end=performance.now()+13;do{for(let i=0;i<20&&owed>=1;i++){step();owed--}}while(owed>=1&&performance.now()<end);draw()}}requestAnimationFrame(frame)}
+const setPlay=p=>{playing=p;$('play').textContent=p?'Pause':'Play'};
+$('play').onclick=()=>setPlay(!playing);$('one').onclick=()=>{setPlay(false);step();draw()};$('restart').onclick=()=>{seed=1+Math.floor(Math.random()*2e9);build()};
+$('half').onclick=()=>{const n=Math.floor(w.count/2);for(let i=0;i<n;i++)w.death();log(`You killed the oldest ${num(n)}.`);draw()};
+$('speed').oninput=labels;$('rays').oninput=()=>{labels();w.rays=RATES[$('rays').value][1]};$('view').onchange=$('seek').onchange=draw;$('world').onchange=build;
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*side),y=Math.floor((e.clientY-r.top)/r.height*side),a=y*side+x;let hit=null,best=side/16;
+ for(let id=w.first;id<=w.last;id++){const b=w.base(id);for(const[s,n]of[[w.table[b+OWN],w.table[b+OWNLEN]],[w.table[b+KID],w.table[b+KIDLEN]]])if(n)for(const dy of[0,-1,1]){const p=a+dy*side,d=(p-s&w.mask)<n?Math.abs(dy)*2:99;if(d<best){best=d;hit=id}}}
+ if(hit!==null){setPlay(false);picked=hit;kind=null;shown='';draw()}};
+labels();setPlay(playing);build();if(reduced){while(w.round<2e5)step();draw()}requestAnimationFrame(t=>{last=t;frame(t)});
+}</script></body></html>
