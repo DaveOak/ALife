@@ -1,0 +1,6 @@
+.DS_Store
+
+# The Gemini API key (also when renamed to switch Explain off), saved answers and logs
+tierra/private/*
+!tierra/private/.htaccess
+!tierra/private/config.sample.php

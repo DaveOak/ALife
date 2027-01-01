@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Lenia, from Conway's Game of Life</title>
+<meta name="description" content="Walk from Conway's Game of Life to Lenia's smooth, gliding creatures in 15 stages, live in your browser.">
+<link rel="canonical" href="https://oakgames.co.uk/alife/lenia/">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4c9d6,#25102f);--card:light-dark(#fff4f7,#371b45);--ink:light-dark(#2a1140,#fbe6ee);--soft:light-dark(#65436f,#d3adc6);--own:light-dark(#7a2f8f,#d58be0);--bor:light-dark(#007568,#3fd0bd);--c0:light-dark(#007568,#3fd0bd);--c1:light-dark(#b82e6c,#f27db0);--c2:light-dark(#9a6200,#f0b040);--line:light-dark(#dba3b8,#5b3568)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px max(16px,3vw) 48px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}h2{font-size:20px;line-height:1.2;margin:0 0 8px}p{margin:6px 0 0;max-width:68ch}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;margin-top:24px;align-items:start}
+.card{background:var(--card);border-radius:14px;padding:18px}
+#dish{display:block;width:100%;aspect-ratio:1;border-radius:14px;cursor:crosshair;background:#fff7f9;touch-action:none}#dish.hard{image-rendering:pixelated}
+.side{display:grid;gap:16px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.nums b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}.nums span{font-size:14px;color:var(--soft)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,select{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:transparent;padding:0 14px}
+option,optgroup{background:var(--card)}
+a{color:inherit;text-underline-offset:3px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button.main{background:var(--ink);color:var(--card);border-color:var(--ink);min-width:88px}
+:focus-visible{outline:3px solid var(--bor);outline-offset:2px}
+.pickstage{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}.pickstage select{font-weight:700}
+#text{min-height:6em;margin-top:12px}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:4px 12px;align-items:center;margin-top:12px}
+.set select,.set input{width:100%}input[type=range]{accent-color:var(--own);min-height:44px}.set [hidden]{display:none}
+small{font-size:14px;color:var(--soft)}label small{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:18px;align-items:start;margin-top:12px}.rule canvas{display:block;width:100%;aspect-ratio:1;border-radius:10px;background:#fff7f9;image-rendering:pixelated}.rule svg{display:block;width:100%;aspect-ratio:1.7;overflow:visible}.rule text{font-size:13px;fill:var(--soft)}
+@media(max-width:640px){.top,.low{grid-template-columns:minmax(0,1fr);gap:16px}#text{min-height:0}}
+</style></head><body><main>
+<p style="margin:0 0 12px"><a href="../">Artificial life</a></p>
+<h1>Lenia</h1>
+<p>Conway's Game of Life is made of hard squares that switch on and off. Smooth out its cells, its clock and its space, one at a time, and you get Lenia, where things glide about like something under a microscope. Lenia is by Bert Wang-Chak Chan; read about it <a href="https://en.wikipedia.org/wiki/Lenia" target="_blank" rel="noopener">on Wikipedia</a>.</p>
+<div class="top">
+<canvas id="dish" width="128" height="128" role="img" aria-label="The live world. Click or drag to change it."></canvas>
+<div class="side">
+<section class="card"><div class="pickstage"><button id="back" aria-label="Previous stage">Back</button><select id="stage" aria-label="Stage"></select><button id="next" aria-label="Next stage">Next</button></div>
+<p id="text" aria-live="polite"></p>
+<div class="nums"><div><b id="nStep">0</b><span>steps</span></div><div><b id="nTime">0</b><span>time, steps ÷ T</span></div><div><b id="nMass">0</b><span>total of all cells</span></div></div>
+<p id="note" role="status"></p></section>
+<section class="card"><div class="btns"><button id="play" class="main">Pause</button><button id="one">Step</button><button id="restart">Restart</button><button id="soup">Random</button><button id="clear">Clear</button></div>
+<div class="set">
+<label for="speed">Speed <small id="speedV"></small></label><input id="speed" type="range" min="0" max="7" step="0.25">
+<label for="tool">Click to</label><select id="tool"><option value="add">Add a creature</option><option value="paint">Paint</option><option value="rub">Rub out</option></select>
+<label for="view">View</label><select id="view"><option value="A">The world</option><option value="U">Sum of neighbours</option><option value="H">Growth and shrinking</option></select>
+<label for="m" class="bell">Growth centre <small id="mV"></small></label><input id="m" class="bell" type="range" min="0.05" max="0.4" step="0.001">
+<label for="s" class="bell">Growth width <small id="sV"></small></label><input id="s" class="bell" type="range" min="0.002" max="0.08" step="0.0005">
+<label for="T" class="time">T, steps per unit of time <small id="TV"></small></label><input id="T" class="time" type="range" min="1" max="40" step="1">
+<label for="scale" class="size">Creature size</label><select id="scale" class="size"><option value="1">Normal</option><option value="1.5">1.5 times</option><option value="2">Double</option></select>
+<label for="world">World</label><select id="world"><option value="64">64 by 64</option><option value="128" selected>128 by 128</option><option value="256">256 by 256</option></select>
+</div></section>
+</div></div>
+<div class="low">
+<section class="card"><h2>This stage's rule</h2><div class="rule"><div><canvas id="kernel" role="img" aria-label="Kernel: how much each neighbour counts"></canvas><p><small id="kText"></small></p></div><div><svg id="curve" viewBox="0 0 340 200" role="img" aria-label="Growth for each sum of neighbours"></svg><p><small id="gText"></small></p></div></div></section>
+<section class="card"><h2>How it works</h2><p>Every cell adds up the cells around it, weighted by the kernel on the left: the darker a spot, the more that neighbour counts. The growth curve turns the sum into a change. Above the line the cell grows, below it the cell shrinks. Every cell does this at once, and the edges of the world wrap round.</p><p>Nothing in the rule says "creature". An Orbium is only a pattern that happens to rebuild itself a little further along.</p><p><small>The stages, rules and creatures follow the <a href="https://github.com/OpenLenia/Lenia-Tutorial">OpenLenia tutorial</a>, "From Conway to Lenia", and give the same results as its Python code. More from the author at <a href="https://chakazul.github.io/lenia.html">Chan's Lenia page</a>. This page's colours are its own.</small></p></section>
+</div>
+</main>
+<script src="lenia.js"></script><script src="creatures.js"></script><script src="stages.js"></script>
+<script>{
+const $=i=>document.getElementById(i),cv=$('dish'),ctx=cv.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),pack=c=>(255<<24|c[2]<<16|c[1]<<8|c[0])>>>0;
+const PAPER=rgb('#fff7f9'),ramp=(...s)=>Uint32Array.from({length:256},(_,i)=>{const t=i/255*(s.length-1),k=Math.min(s.length-2,Math.floor(t));return pack(mix(s[k],s[k+1],t-k))});
+const WARM=ramp(PAPER,...['#f7a08c','#d9468a','#7a2f8f','#1d0830'].map(rgb)),COOL=ramp(PAPER,rgb('#009483'));
+// Three channels are three inks on paper, each taking its own colour out of the light.
+const INKS=['#00a08e','#e0488c','#f0a828'].map(rgb).map(k=>Array.from({length:256},(_,i)=>mix([255,255,255],k,i/255).map(v=>v/255)));
+const byte=v=>v<=0?0:v>=1?255:v*255|0;
+function paintInks(px,f){for(let i=0;i<px.length;i++){let[r,g,b]=PAPER;for(let c=0;c<f.length;c++){const k=INKS[c][byte(f[c][i])];r*=k[0];g*=k[1];b*=k[2]}px[i]=255<<24|b<<16|g<<8|r}}
+let w,stage,at=8,playing=!reduced,img,px,owed=0,last=0,top=0;
+
+STAGES.forEach((s,i)=>{if(s.group){const g=document.createElement('optgroup');g.label=s.group;$('stage').append(g)}$('stage').lastChild.append(new Option(`${i+1}. ${s.name}`,i))});
+const rate=()=>2**+$('speed').value;
+// Each stage gets its own copy of the rule, so the sliders can bend it and Restart can put it back.
+function choose(i){at=i;stage=STAGES[i];const r=stage.rule,k=r.kernels[0],free=r.growth==='bell'&&r.kernels.length===1;
+ $('stage').value=i;$('back').disabled=!i;$('next').disabled=i===STAGES.length-1;$('text').textContent=stage.text;
+ document.querySelectorAll('.bell').forEach(e=>e.hidden=!free);document.querySelectorAll('.time').forEach(e=>e.hidden=!!r.states);document.querySelectorAll('.size').forEach(e=>e.hidden=r.shape!=='rings'||!stage.creature);
+ $('tool').options[0].hidden=$('tool').options[0].disabled=!stage.creature;$('tool').value=stage.creature?'add':'paint';
+ $('speed').value=r.T===1?3.25:r.T===2?4.25:5.25;$('scale').value=stage.scale||1;$('m').value=k.m;$('s').value=k.s;$('T').value=r.T;
+ build();fill()}
+function build(){const r={...stage.rule,kernels:stage.rule.kernels.map(k=>({...k}))},n=+$('world').value;
+ if(!$('m').hidden)Object.assign(r.kernels[0],{m:+$('m').value,s:+$('s').value});
+ w=new Lenia(r,n,+$('scale').value);if(!r.states)w.T=+$('T').value;
+ cv.width=cv.height=n;cv.className=r.R===1||r.states?'hard':'';img=ctx.createImageData(n,n);px=new Uint32Array(img.data.buffer);labels();showRule()}
+function fill(soup=!stage.creature){w.clear();owed=top=0;if(soup)w.soup();else put(w.n/2,w.n/2,0);note('');draw()}
+// The kernels have no direction, so a creature works just as well turned.
+const turn=c=>c.map(r=>r[0].map((_,x)=>r.map(row=>row[x]).reverse()));
+function put(x,y,turns=Math.random()*4|0){let c=CREATURES[stage.creature];while(turns--)c=turn(c);w.place(c,Math.round(x-c[0][0].length*w.scale/2),Math.round(y-c[0].length*w.scale/2))}
+function labels(){$('speedV').textContent=Math.round(rate())+' a second';$('mV').textContent=(+$('m').value).toFixed(3);$('sV').textContent=(+$('s').value).toFixed(4);$('TV').textContent=$('T').value}
+function note(t){if($('note').textContent!==t)$('note').textContent=t}
+
+function draw(){const v=$('view').value,f=w[v],N=px.length;
+ if(v==='A'){if(f.length>1)paintInks(px,f);else for(let i=0,a=f[0];i<N;i++)px[i]=WARM[byte(a[i])]}
+ else if(v==='U'){let m=1e-9;for(const u of f)for(let i=0;i<N;i++)if(u[i]>m)m=u[i];top=Math.max(m,top*.98);const g=f.map(u=>u.map(x=>x/top));if(f.length>1)paintInks(px,g);else for(let i=0;i<N;i++)px[i]=WARM[byte(g[0][i])]}
+ else if(f.length>1)paintInks(px,f);else for(let i=0,h=f[0];i<N;i++)px[i]=h[i]<0?COOL[byte(-h[i])]:WARM[byte(h[i]*.75)];
+ ctx.putImageData(img,0,0);
+ const m=w.mass;$('nStep').textContent=w.step.toLocaleString('en-GB');$('nTime').textContent=(w.step/w.T).toLocaleString('en-GB',{maximumFractionDigits:0});$('nMass').textContent=Math.round(m).toLocaleString('en-GB');
+ if(m<1e-6)note(w.step?`The world is empty. Press Restart${stage.creature?', or click to add a creature.':' or Random.'}`:'');else note('')}
+
+function showRule(){const r=w.rule,ks=w.kernels,n=w.n,R=Math.min(n/2-1,Math.ceil(w.R)),z=2*R+1,c=$('kernel');c.width=c.height=z;
+ const k2=c.getContext('2d'),im=k2.createImageData(z,z),p=new Uint32Array(im.data.buffer),sum=Array.from({length:w.channels},()=>new Float64Array(z*z));
+ ks.forEach(k=>{const K=w.weights(k);for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++)sum[k.c0][(y+R)*z+x+R]+=K[(y+n)%n*n+(x+n)%n]});
+ const big=Math.max(...sum.map(s=>s.reduce((a,b)=>Math.max(a,b),0)));sum.forEach(s=>s.forEach((v,i)=>s[i]=v/big));
+ if(sum.length>1)paintInks(p,sum);else sum[0].forEach((v,i)=>p[i]=WARM[byte(v*.75)]);k2.putImageData(im,0,0);
+ $('kText').textContent=`${ks.length===1?'Kernel':ks.length+' kernels'}, reaching ${+w.R.toFixed(1)} cell${w.R===1?'':'s'}`;curve()}
+function curve(){const r=w.rule,ks=w.kernels,whole=r.sum,end=r.growth==='bosco'?121:r.sum?8:Math.min(1,Math.max(...ks.map(k=>r.growth==='bell'?k.m+4*k.s:.4))),X=x=>28+x/end*306,Y=g=>90-g*78;
+ let o=`<path d="M28 90H334" stroke="var(--line)" stroke-width="1.5"/><text x="0" y="16">+1</text><text x="0" y="94">0</text><text x="0" y="172">−1</text><text x="28" y="196">0</text><text x="334" y="196" text-anchor="end">${+end.toFixed(2)}</text><text x="181" y="196" text-anchor="middle">sum of neighbours</text>`;
+ const show=ks.map(k=>({k,tg:r.target?.[k.c1]}));
+ for(const{k,tg}of show){let d='';const M=whole?(r.states>1?end*12:end):400;for(let i=0;i<=M;i++){const u=i/M*end,g=(tg?bell(u,k.m,k.s):GROWTH[r.growth](u,k)),y=Y(g).toFixed(1);d+=i===0?`M${X(0)} ${y}`:whole||r.growth!=='bell'?`H${X((i-.5)/M*end).toFixed(1)}V${y}`:`L${X(u).toFixed(1)} ${y}`}if(whole)d+=`H${X(end)}`;
+  o+=`<path d="${d}" fill="none" stroke="var(--${w.channels>1?'c'+k.c1:'own'})" stroke-width="${ks.length>3?1.5:2.5}" stroke-linejoin="round"/>`}
+ $('curve').innerHTML=o;
+ $('gText').textContent=ks.length>3?'One curve for each kernel, in the colour of the channel it feeds':r.target?.[0]?'The value each cell heads towards':ks.length>1?'One curve for each kernel':'Growth for each sum'}
+
+function frame(t){const dt=Math.min(.1,(t-last)/1e3);last=t;
+ if(playing){owed=Math.min(owed+dt*rate(),30);if(owed>=1){const end=performance.now()+12;do{w.run();owed--}while(owed>=1&&performance.now()<end);draw()}}
+ requestAnimationFrame(frame)}
+const setPlay=p=>{playing=p;$('play').textContent=p?'Pause':'Play'};
+$('play').onclick=()=>setPlay(!playing);$('one').onclick=()=>{setPlay(false);w.run();draw()};
+$('restart').onclick=()=>choose(at);$('soup').onclick=()=>fill(true);$('clear').onclick=()=>{w.clear();draw()};
+$('back').onclick=()=>choose(at-1);$('next').onclick=()=>choose(at+1);$('stage').onchange=e=>choose(+e.target.value);
+$('speed').oninput=labels;$('view').onchange=()=>{top=0;draw()};
+$('m').oninput=$('s').oninput=()=>{Object.assign(w.kernels[0],{m:+$('m').value,s:+$('s').value});labels();curve()};
+$('T').oninput=()=>{w.T=+$('T').value;labels()};
+$('scale').onchange=$('world').onchange=()=>{build();fill()};
+// Painting follows the pointer; a creature goes down once per click.
+const spot=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*w.n,(e.clientY-r.top)/r.height*w.n]};
+function touch(e,first){const t=$('tool').value,[x,y]=spot(e);if(t==='add'){if(!first)return;put(x,y)}else w.brush(x,y,Math.max(1.5,w.R*(t==='rub'?.6:.9)),t==='rub');draw()}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);touch(e,true)};cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))touch(e,false)};
+setPlay(playing);choose(8);requestAnimationFrame(t=>{last=t;frame(t)});
+}</script></body></html>

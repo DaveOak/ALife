@@ -1,0 +1,62 @@
+# ALife
+
+Artificial life experiments that run in your browser, live at <https://oakgames.co.uk/alife/>.
+Plain HTML and JavaScript: no build step and nothing to install.
+
+- **[Tom Ray's Tierra](https://oakgames.co.uk/alife/tierra/)**: small programs copy themselves in a
+  shared memory, mutate, and evolve parasites. Uses Ray's instruction set and ancestor.
+- **[Lenia](https://oakgames.co.uk/alife/lenia/)**: 15 stages from Conway's Game of Life to the smooth,
+  gliding creatures of Bert Wang-Chak Chan's Lenia.
+
+To run it locally, serve this folder and open <http://localhost:8000/>:
+
+```bash
+python3 -m http.server 8000
+```
+
+`index.html` lists the experiments, one `<article>` each, with a live picture made by the
+experiments' own scripts.
+
+## Tierra
+
+`sim.js` is the simulator. The same seed and settings always give the same world.
+
+It samples the world every million instructions and records a takeover when a new kind has been the
+commonest for five samples running. Sampling never changes the world. `lab.js` is a background
+worker that tests whether a parasite can live on a host, for the page's Why? panel.
+
+The memory size, limits and mutation rates are this version's own, not Ray's.
+
+### The Explain link
+
+`explain.php` asks Google's Gemini about a creature's code, or about why one kind took over from
+another. It is optional: without it the page offers a link to Google's AI Mode instead. To set it up
+on a host that runs PHP:
+
+1. In Google AI Studio, create an API key on a project with billing on. Check Google's terms first:
+   they allow only the paid service for sites open to UK, EEA or Swiss visitors, and bar sites aimed
+   at, or likely to be used by, under-18s.
+2. On the host, copy `tierra/private/config.sample.php` to `config.php` in the same folder and put the
+   key in. Git ignores it. Never commit it.
+3. Check that `tierra/private/config.sample.php` gives a 403 in a browser. `private/.htaccess` does
+   that on Apache. It is a hidden file, so make sure the upload included it. Other servers need their
+   own rule.
+
+Answers are saved in `private/cache/`, one per question. New ones are limited per day and per visitor
+in `config.php`. `usage.json` holds the counts, with visitors' addresses hashed, and `log.txt` has a
+line for each request with its timing, tokens used and any error. To switch Explain off, rename
+`config.php`.
+
+## Lenia
+
+Follows the [OpenLenia tutorial](https://github.com/OpenLenia/Lenia-Tutorial), "From Conway to Lenia".
+`lenia.js` is the engine, `stages.js` the 15 stages and their rules, and `creatures.js` the tutorial's
+creatures. The engine was checked against the tutorial's Python code over 60 steps and agrees to
+rounding error.
+
+## Credits
+
+- Tierra was created by [Tom Ray](https://www.tomray.me/tierra/index.html).
+- Lenia was created by [Bert Wang-Chak Chan](https://chakazul.github.io/lenia.html).
+- The creature data in `lenia/creatures.js` is from the OpenLenia tutorial, copyright (c) 2021 Open
+  Science Lenia, under the MIT License included in that file.

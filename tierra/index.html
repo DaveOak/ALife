@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tom Ray's Tierra</title>
+<meta name="description" content="Small programs copy themselves, mutate and evolve parasites in a shared memory, live in your browser. A version of Tom Ray's Tierra.">
+<link rel="canonical" href="https://oakgames.co.uk/alife/tierra/">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=JetBrains+Mono&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4c9d6,#25102f);--card:light-dark(#fff4f7,#371b45);--ink:light-dark(#2a1140,#fbe6ee);--soft:light-dark(#65436f,#d3adc6);--own:light-dark(#7a2f8f,#d58be0);--bor:light-dark(#007568,#3fd0bd);--line:light-dark(#dba3b8,#5b3568)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px max(16px,3vw) 48px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}h2{font-size:20px;line-height:1.2;margin:0 0 8px}p{margin:6px 0 0;max-width:68ch}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;margin-top:24px;align-items:start}
+.card{background:var(--card);border-radius:14px;padding:18px}
+#dish{display:block;width:100%;aspect-ratio:1;border-radius:14px;cursor:crosshair;background:#fff7f9;touch-action:manipulation}
+#key{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px;font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums}#key[hidden]{display:none}#key span{display:grid;justify-items:center}#key i{width:22px;height:12px;border-radius:2px;outline:1px solid var(--line)}#key small{font-size:13px}
+.side{display:grid;gap:16px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nums b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}.nums span{font-size:14px;color:var(--soft)}
+#chart{display:block;width:100%;height:120px;margin-top:12px}
+.own{color:var(--own)}.bor{color:var(--bor)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input[type=number]{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:transparent;padding:0 14px}
+option{background:var(--card)}
+a{color:inherit;text-underline-offset:3px}button{cursor:pointer}button.main{background:var(--ink);color:var(--card);border-color:var(--ink);min-width:88px}
+:focus-visible{outline:3px solid var(--bor);outline-offset:2px}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:4px 12px;align-items:center;margin-top:12px}
+.set select,.set input{width:100%}#seed{flex:1}#restart{flex:none}input[type=range]{accent-color:var(--own);min-height:44px}
+small{font-size:14px;color:var(--soft)}
+#list{display:grid;gap:4px}
+#list button{display:grid;grid-template-columns:5.6em minmax(0,1fr) 3em;gap:10px;align-items:center;border:0;padding:0 8px;text-align:start}
+#list button[aria-pressed=true]{outline:2px solid var(--ink)}#list button[hidden]{display:none}
+#list i{display:block;height:14px;border-radius:3px}#list em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+#list span,#code,#regs{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}#answer{margin-top:12px;padding:14px 16px;border-radius:10px;background:var(--bg)}#answer p:first-child{margin-top:0}
+#why{margin-top:12px;padding:14px 16px;border-radius:10px;background:var(--bg)}#why h3{font-size:17px;line-height:1.3;margin:0}#why h3+p{margin-top:6px}#why table{border-collapse:collapse;width:100%;margin-top:12px;font-size:15px}#why th,#why td{text-align:start;vertical-align:top;padding:5px 10px 5px 0;border-top:1px solid var(--line);font-weight:500}#why thead th{border:0;color:var(--soft)}#why td{font-variant-numeric:tabular-nums}#why h4{font-size:15px;margin:14px 0 0}#why .btns{margin-top:12px}
+.diff{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;max-height:220px;overflow-y:auto;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace}.diff span,.diff ins,.diff del{padding:1px 5px;border-radius:4px;background:var(--card)}.diff ins{background:var(--bor);color:var(--card);text-decoration:none}.diff del{background:none;text-decoration:none;outline:1px solid var(--line);color:var(--soft)}
+#explain{color:var(--own);text-underline-offset:3px;padding:6px 0}
+#code{display:flex;flex-wrap:wrap;gap:3px;margin-top:12px;max-height:300px;overflow-y:auto}
+#code span{padding:1px 5px;border-radius:4px;background:var(--bg);font-size:13px}#code .n{background:none;color:var(--soft);outline:1px solid var(--line)}#code .ip{background:var(--ink);color:var(--card)}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:6px}#log{max-height:420px;overflow-y:auto}#log b{font-variant-numeric:tabular-nums}#log button{min-height:0;border:0;border-radius:4px;padding:3px 2px;margin:-3px 0;color:var(--own);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){.top,.low{grid-template-columns:minmax(0,1fr);gap:16px}}
+</style></head><body><main>
+<p style="margin:0 0 12px"><a href="../">Artificial life</a></p>
+<h1>Tom Ray's Tierra</h1>
+<p>Each coloured block is a small program that copies itself. The slide starts with one hand-written ancestor, 80 instructions long. Copying errors do the rest. This is a new version of Ray's original from around 1990; read about it <a href="https://en.wikipedia.org/wiki/Tierra_(computer_simulation)" target="_blank" rel="noopener">on Wikipedia</a>.</p>
+<div class="top">
+<div><canvas id="dish" width="768" height="768" role="img" aria-label="Live map of the shared memory. Click a creature to read its code."></canvas>
+<div id="key" hidden></div></div>
+<div class="side">
+<section class="card"><div class="nums"><div><b id="nOwn" class="own">0</b><span>run their own code</span></div><div><b id="nBor" class="bor">0</b><span>borrow a neighbour's</span></div><div><b id="nClock">0</b><span>instructions run</span></div></div>
+<svg id="chart" role="img" aria-label="Population over time, self-sufficient creatures against borrowers"></svg></section>
+<section class="card"><div class="btns"><button id="play" class="main">Pause</button><button id="cull">Kill half</button><button id="add">Add ancestor</button></div>
+<div class="set">
+<label for="speed">Speed <small id="rate"></small></label><input id="speed" type="range" min="2" max="7" step="0.1" value="3.6">
+<label for="mut">Mutation <small id="mutV">normal</small></label><input id="mut" type="range" min="0" max="8" step="1" value="4">
+<label for="view">View</label><select id="view"><option value="blots">Blots</option><option value="rows">Ray's rows</option></select>
+<label for="pow">Processor time</label><select id="pow"><option value="0">Equal turns, favours small</option><option value="1">By length, neutral</option><option value="1.3">Extra for length, favours big</option></select>
+<label for="seed">Seed</label><div class="btns" style="flex-wrap:nowrap"><input id="seed" type="number" min="1" max="2147483647" value="1"><button id="restart">Restart</button></div>
+</div></section>
+</div></div>
+<div class="low">
+<section class="card"><h2>Commonest kinds</h2><div id="list"></div><p><small>Named as in the original: length, then a tag. Pick one to find it on the slide.</small></p></section>
+<section class="card"><div class="head"><h2 id="who">Click a creature on the slide</h2><a id="explain" target="_blank" rel="noopener" title="Ask Google's Gemini to explain this code">Explain</a></div><div id="what"></div><div id="regs"></div><div id="why" hidden></div><div id="answer" aria-live="polite" hidden></div><div id="code"></div></section>
+</div>
+<div class="low">
+<section class="card"><h2>What has happened</h2><p style="margin:0 0 8px"><small>A kind is listed once it has bred true ten times. Pick a name to see its code. A takeover is logged when a new kind has been the commonest for five million instructions.</small></p><ul id="log"></ul></section>
+<section class="card"><h2>How it works</h2><p>Creatures can read and run any part of memory, but only write to their own block and to the block they are growing a child in. To jump, a program names a pattern of nop_0 and nop_1, and lands on the nearest matching opposite pattern, even if that is inside someone else.</p><p>That is the opening for parasites. One that has lost its copying routine still works if a neighbour has one. When memory is full, the reaper kills from the top of a queue. Age and mistakes move a creature up it.</p><p><small>In the blots view, dark specks are where each program is running now. Purple is long, coral is short, green runs code outside its own block, and pale blocks are unborn children. Ray's rows lay memory out like lines of text, as his own pictures did, with pale ticks at each creature's ends, a colour for each of the nine commonest lengths, and unborn children dimmed. The instruction set and ancestor follow <a href="https://www.tomray.me/pubs/tierra/tierrahtml.html">Tom Ray's Tierra</a>; the memory size, limits and mutation rates are this version's own.</small></p></section>
+</div>
+</main>
+<script src="sim.js"></script>
+<script>{
+const $=i=>document.getElementById(i),W=256,S=3,ctx=$('dish').getContext('2d'),img=ctx.createImageData(768,768),px=new Uint32Array(img.data.buffer);
+// Hilbert curve: neighbours in memory stay neighbours on the slide.
+const addr=new Uint32Array(W*W);
+for(let d=0;d<W*W;d++){let x=0,y=0,t=d;for(let s=1;s<W;s*=2){const rx=1&(t/2),ry=1&(t^rx);if(!ry){if(rx){x=s-1-x;y=s-1-y}[x,y]=[y,x]}x+=s*rx;y+=s*ry;t=Math.floor(t/4)}addr[y*W+x]=d}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),pack=c=>(255<<24|c[2]<<16|c[1]<<8|c[0])>>>0,mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const PAPER=rgb('#fff7f9'),INK=rgb('#1d0830'),TEAL=rgb('#009483'),stops=[[20,'#f2836b'],[50,'#d9468a'],[80,'#7a2f8f'],[160,'#33226e']].map(([n,h])=>[n,rgb(h)]);
+function sizeColour(n){if(n<=stops[0][0])return stops[0][1];for(let i=1;i<stops.length;i++)if(n<=stops[i][0]){const[a,p]=stops[i-1],[b,q]=stops[i];return mix(p,q,(n-a)/(b-a))}return stops[3][1]}
+const css=c=>`rgb(${c})`,big=n=>n<1e3?String(n):n<1e6?Math.round(n/1e3)+'k':n<1e9?(n/1e6).toFixed(1)+'M':(n/1e9).toFixed(2)+'B';
+const RATES=[0,.1,.25,.5,1,2,4,8,16],reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let sim,playing=!reduced,pick=null,kind=null,hist,every,nextAt,seen,shape='';
+const isBor=g=>g.borrowedBirths>g.ownBirths;
+// Text and genotypes, in order; each genotype becomes a link to its code, which outlives the creatures.
+function log(at,...parts){const li=document.createElement('li'),b=document.createElement('b');b.textContent=big(at)+' ';li.append(b);
+ for(const p of parts){if(typeof p==='string'||p instanceof Node){li.append(p);continue}const l=document.createElement('button');l.textContent=p.name;l.title='Show the code of '+p.name;l.onclick=()=>{show(p);$('who').scrollIntoView({block:'nearest'})};li.append(l)}
+ // A takeover is confirmed a while after it starts, so lines go in by time, newest first.
+ li.at=at;$('log').insertBefore(li,[...$('log').children].find(l=>l.at<=at)||null);while($('log').children.length>60)$('log').lastChild.remove()}
+function show(g){kind=g;hl=g.count>0;pick=null;for(let c=sim.head;c&&!pick;c=c.down)if(c.geno===g)pick=c;shape='';draw();panels()}
+function report(){
+ for(const t of sim.takeovers.splice(0)){const w=document.createElement('button');w.textContent='Why?';w.title=`Why ${t.now.name} took over`;w.onclick=()=>{show(t.now);why(t);$('who').scrollIntoView({block:'start'})};
+  log(t.since,t.now,t.again?' retakes the lead from ':' takes over from ',t.old,'. ',w)}
+ for(const{geno:g,at,borrower}of sim.established.splice(0)){
+  if(borrower){if(g.size>60||g.size>=seen.para)continue;log(at,seen.para===Infinity?'First parasite to catch on: ':'Shortest parasite so far: ',g,seen.para===Infinity?", using its neighbours' code.":'.');seen.para=g.size}
+  else{if(g.size<=seen.small-3){seen.small=g.size;log(at,'Shortest self-sufficient kind so far: ',g,'.')}if(g.size>=seen.big+10){seen.big=g.size;log(at,'Longest self-sufficient kind so far: ',g,'.')}}}}
+function start(){const seed=Math.max(1,Math.min(2147483647,Math.floor(+$('seed').value)||1));$('seed').value=seed;
+ sim=new Tierra({seed,mutation:RATES[$('mut').value],slicePower:+$('pow').value});
+ pick=sim.head;kind=pick.geno;hist=[];every=2e4;nextAt=0;hue=new Map();told=null;asked=null;$('why').hidden=$('answer').hidden=true;seen={para:Infinity,small:80,big:80,dead:false};shape='';$('log').replaceChildren();log(0,'One ancestor, ',kind,', placed in empty memory.');draw();panels()}
+function advance(n){
+ while(n>0&&sim.cur){const k=Math.min(n,5000);sim.run(k);n-=k;
+  if(sim.clock>=nextAt){hist.push([sim.clock,sim.population-sim.borrowers,sim.borrowers]);nextAt=sim.clock+every;if(hist.length>500){hist=hist.filter((_,i)=>i%2===0);every*=2}}}
+}
+// Ray's view: memory in 64 rows of 1,024 cells, each creature a bar coloured by its length.
+const RH=16,BAR=9,BLACK=rgb('#05060a'),PALE=rgb('#d5fff0'),HUES=['#e0201c','#f5c518','#1f5fd0','#35c6e8','#c98be0','#5fd35a','#ff8a1f','#ff5fa8','#7d86ff'].map(rgb);
+let rimg=null,rpx,hue=new Map();
+// A length keeps its colour for as long as it stays among the nine commonest.
+function lengths(){const n=new Map();for(let c=sim.head;c;c=c.down)n.set(c.size,(n.get(c.size)||0)+1);
+ const top=[...n].sort((a,b)=>b[1]-a[1]||a[0]-b[0]).slice(0,HUES.length),now=new Map();
+ for(const[z]of top)if(hue.has(z))now.set(z,hue.get(z));
+ for(const[z]of top)if(!now.has(z)){const used=new Set(now.values());now.set(z,HUES.find(h=>!used.has(h)))}
+ hue=now;return top}
+function key(){const on=$('view').value==='rows';$('key').hidden=!on;if(!on)return;
+ const top=lengths(),all=sim.population||1,rest=sim.population-top.reduce((t,x)=>t+x[1],0),item=(c,name,n)=>{const e=el('span',el('i'),name,el('small',(n/all*100).toFixed(1)+'%'));e.firstChild.style.background=css(c);return e};
+ $('key').replaceChildren(...top.map(([z,n])=>item(hue.get(z),String(z),n)),item(PALE,'others',rest))}
+function drawRows(){
+ const{byId,owner,mask}=sim,col=new Uint32Array(byId.length),black=pack(BLACK),tick=pack(PALE);col[0]=black;
+ if(!rimg){rimg=ctx.createImageData(1024,1024);rpx=new Uint32Array(rimg.data.buffer);rpx.fill(black)}
+ if(!hue.size)lengths();
+ const paint=(c,o)=>{let k=hue.get(o.size)||PALE;if(c!==o)k=mix(k,BLACK,.6);if(kind&&hl&&o.geno!==kind)k=mix(k,BLACK,.72);col[c.id]=pack(k)};
+ for(let c=sim.head;c;c=c.down){paint(c,c);if(c.embryo)paint(c.embryo,c)}
+ for(let y=0;y<64;y++){const top=(y*RH+3)*1024,bar=top+1024;
+  for(let x=0,a=y*1024;x<1024;x++,a++){const o=owner[a],end=o!==0&&(owner[a-1&mask]!==o||owner[a+1&mask]!==o);rpx[bar+x]=end?tick:col[o];rpx[top+x]=end?tick:black}
+  for(let k=1;k<BAR;k++)rpx.copyWithin(bar+k*1024,bar,bar+1024);rpx.copyWithin(bar+BAR*1024,top,top+1024)}
+ ctx.putImageData(rimg,0,0);
+ if(pick&&pick.live){const a=(pick.start+(pick.size>>1))&mask;ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(a%1024,(a>>10)*RH+8,34,0,7);ctx.stroke()}
+}
+function draw(){
+ if($('view').value==='rows'){drawRows();return}
+ const {byId,owner}=sim,col=new Uint32Array(byId.length),edge=new Uint32Array(byId.length),paper=pack(PAPER);col[0]=edge[0]=paper;
+ const paint=(c,o)=>{let k=o.borrower?TEAL:sizeColour(c.size);if(kind&&hl&&o.geno!==kind)k=mix(k,PAPER,.78);if(c!==o)k=mix(k,PAPER,.65);col[c.id]=pack(k);edge[c.id]=pack(mix(k,c===o?INK:PAPER,.35))};
+ for(let c=sim.head;c;c=c.down){paint(c,c);if(c.embryo)paint(c.embryo,c)}
+ for(let y=0,i=0;y<W;y++)for(let x=0;x<W;x++,i++){
+  const o=owner[addr[i]],a=col[o],r=x<W-1&&owner[addr[i+1]]!==o?edge[o]:a,b=y<W-1&&owner[addr[i+W]]!==o?edge[o]:a;let p=(y*768+x)*S;
+  px[p]=px[p+1]=a;px[p+2]=r;p+=768;px[p]=px[p+1]=a;px[p+2]=r;p+=768;px[p]=px[p+1]=b;px[p+2]=b===a?r:b}
+ const ink=pack(INK);for(let c=sim.head;c;c=c.down){const d=where[c.ip];let p=(((d/W)|0)*768+d%W)*S;for(let k=0;k<3;k++,p+=768)px[p]=px[p+1]=px[p+2]=ink}
+ ctx.putImageData(img,0,0);
+ if(pick&&pick.live){const a=where[(pick.start+(pick.size>>1))&sim.mask];ctx.strokeStyle=css(INK);ctx.lineWidth=4;ctx.beginPath();ctx.arc((a%W)*S,((a/W)|0)*S,28,0,7);ctx.stroke()}
+}
+const where=new Uint32Array(W*W);addr.forEach((d,i)=>where[d]=i);let hl=false;
+$('list').innerHTML=Array.from({length:8},()=>'<button hidden aria-pressed="false"><span></span><i></i><em></em></button>').join('');
+const rows=[...$('list').children];
+rows.forEach(r=>r.onclick=()=>{const g=r.g;if(hl&&kind===g){hl=false;shape='';draw();panels()}else show(g)});
+function chart(){const el=$('chart'),w=el.clientWidth||300,h=120,H=h-20;if(!hist.length){el.innerHTML='';return}const x1=hist[hist.length-1][0]||1,m=Math.max(50,...hist.map(r=>Math.max(r[1],r[2])));
+ const path=k=>hist.map((r,i)=>(i?'L':'M')+(r[0]/x1*w).toFixed(1)+' '+(H-r[k]/m*(H-16)).toFixed(1)).join('');
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ el.innerHTML=`<line x1="0" x2="${w}" y1="${H}" y2="${H}" stroke="var(--line)"/><path d="${path(1)}" fill="none" stroke="var(--own)" stroke-width="2"/><path d="${path(2)}" fill="none" stroke="var(--bor)" stroke-width="2"/><text x="0" y="12" font-size="13" fill="var(--soft)">peak ${m}</text><text x="0" y="${h-4}" font-size="13" fill="var(--soft)">start</text><text x="${w}" y="${h-4}" text-anchor="end" font-size="13" fill="var(--soft)">${big(x1)}</text>`}
+function panels(){
+ $('nOwn').textContent=sim.population-sim.borrowers;$('nBor').textContent=sim.borrowers;$('nClock').textContent=big(sim.clock);chart();key();
+ const top=sim.top(8),max=top[0]?top[0].count:1;
+ rows.forEach((r,i)=>{const g=top[i];r.hidden=!g;if(!g)return;r.g=g;r.setAttribute('aria-pressed',hl&&g===kind);const[a,b,c]=r.children;a.textContent=g.name;b.style.cssText=`width:${Math.max(2,g.count/max*100)}%;background:${isBor(g)?'var(--bor)':`light-dark(${css(sizeColour(g.size))},color-mix(in srgb,${css(sizeColour(g.size))} 60%,white))`}`;c.textContent=g.count});
+ report();
+ if(!sim.population&&!seen.dead){seen.dead=true;log(sim.clock,'Everything has died. Add an ancestor to begin again.')}
+ inspect()}
+// If explain.php isn't set up, Explain falls back to this link: Google's AI Mode (Gemini) takes the question in the link itself.
+const RULES=`Tierra rules. Registers ax bx cx dx, a 10-slot stack, no operands. All creatures share one memory: any may read or run any cell, but write only in its own block and its unborn child's. A run of nop_0/nop_1 after jmp, jmpb, call, adr, adrb or adrf is a template: the search finds the nearest opposite pattern (0 for 1), possibly inside a neighbour, and the result is the address just past it. adr/adrb/adrf (both ways/back/forward): ax=that address, cx=template length. jmp/jmpb/call go there; call also pushes a return address, ret pops one. After adr or a failed search, the template's nops just run. or1: flip low bit of cx. shl: cx*2. zero: cx=0. if_cz: run the next instruction only if cx is 0. sub_ab: cx=ax-bx. sub_ac: ax=ax-cx. inc_a inc_b inc_c dec_c: add or take 1. push_/pop_: stack. mov_cd: dx=cx. mov_ab: bx=ax. mov_iab: copy the instruction at address bx to address ax. mal: allocate cx cells for a child, ax=its address. divide: release the child. Creatures are packed side by side, usually next to others of the same or a similar kind, so the cells just before a creature are often the end of a creature like it. Nearest is counted from the instruction in every direction it searches, so for jmp and call compare the match ahead with one just before the creature's first cell. Using a neighbour's template as a marker is not the same as running a neighbour's code: a creature can need the marker and still copy itself entirely with its own instructions.`;
+function question(g,ops){const n=ops.length,b=g.ownBirths+g.borrowedBirths,max=250;
+ return `Explain how this creature from Tierra, Tom Ray's artificial life system, works. Go through the code in order, saying what each part does and what the registers hold. Then say how it measures itself, how it gets copied, whether it runs only its own code or needs a neighbour's, whether it relies on a neighbour's marker, and anything clever or useless in it. Work only from the code and rules here.\n\n${RULES}\n\nCreature ${g.name}, ${n} instructions. `+(b?`Observed births: ${g.ownBirths} using only its own code, ${g.borrowedBirths} running code outside its block. `:'')+`Code, numbered from 0${n>max?`, first ${max} only`:''}:\n`+ops.slice(0,max).map((o,i)=>i+' '+OPS[o]).join(', ')}
+// explain.php asks Gemini, so the API key stays on the server.
+const answers=new Map();let asked=null;
+function say(...parts){$('answer').hidden=false;$('answer').replaceChildren(...parts.map(t=>{const p=document.createElement('p');if(typeof t==='string')p.textContent=t;else p.append(t);return p}))}
+const paras=a=>a.split(/\n\s*\n/).map(t=>t.replace(/\*\*|^#+ */g,'').trim()).filter(Boolean),note=t=>{const n=document.createElement('small');n.textContent=t;return n};
+$('explain').onclick=async e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();
+ const g=kind,code=g.code.slice(0,250);asked=g;let a=answers.get(code);
+ if(!a){say(`Asking Gemini about ${g.name}…`);
+  try{const res=await fetch('explain.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})}),j=await res.json();if(j.text){a=j.text;answers.set(code,a)}else if(asked===g){if(j.setup)throw 0;say(j.error);return}}
+  catch{if(asked===g){const l=document.createElement('a');l.href=$('explain').href;l.target='_blank';l.rel='noopener';l.textContent='Ask on Google instead';say("Explain isn't available here just now.",l)}return}}
+ if(asked===g)say(...paras(a),note('Written by Google\'s Gemini from the code alone. It can be wrong.'))};
+// ---- why a kind took over ----
+let told=null,lab=null,labId=0;
+const el=(tag,...kids)=>{const e=document.createElement(tag);e.append(...kids);return e};
+// Lines two genomes up by their longest common subsequence: [' ' same, '-' lost, '+' gained], opcode.
+function align(a,b){const n=a.length,m=b.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const out=[];let i=0,j=0;while(i<n||j<m){if(i<n&&j<m&&a[i]===b[j]){out.push([' ',a[i]]);i++;j++}else if(i<n&&(j>=m||L[i+1][j]>=L[i][j+1]))out.push(['-',a[i++]]);else out.push(['+',b[j++]])}
+ return{rows:out,same:L[0][0]/Math.max(n,m)}}
+// The parasites worth testing, and the hosts to test them on.
+function pairs(t){let gs=[t.nowBor&&t.now,t.oldBor&&t.old].filter(Boolean);if(!gs.length&&t.guest)gs=[t.guest];const hs=[...new Set(t.hosts.filter(Boolean))],out=[];for(const g of gs)for(const h of hs)if(g!==h)out.push({host:h,guest:g,alive:null});return out}
+// Twenty are put in, so fewer than that at the end is failing.
+const lives=p=>!p.alive||!p.alive.length?null:p.alive.every(n=>n<20)?'no':p.alive.every(n=>n>=20)?'yes':'mixed';
+// Sentences drawn only from what was measured.
+function reasons(t){const a=t.nowStats,b=t.oldStats,N=t.now.name,O=t.old.name,out=[];
+ if(a&&b){const q=a.cost/b.cost;
+  if(q<.95){out.push(`${N} bred more cheaply. It took ${a.cost} instructions to make each accurate copy of itself, against ${b.cost} for ${O}. With turns shared out equally, that means more children in the same time.`);
+   const by=[];if(a.perBirth/b.perBirth<.95)by.push(`each birth took less work (${a.perBirth} instructions against ${b.perBirth})`);if(a.exact-b.exact>=5)by.push(`more of its children were accurate copies (${a.exact}% against ${b.exact}%)`);if(by.length)out.push('The saving came from two things: '.replace('two things',by.length>1?'two things':'one thing')+by.join(', and ')+'.')}
+  else if(q<=1.05)out.push(`The two cost about the same to copy: ${a.cost} instructions for each accurate copy against ${b.cost}. Cost doesn't explain this one, and it may be luck.`);
+  else out.push(`${N} was not cheaper to copy: ${a.cost} instructions for each accurate copy against ${b.cost} for ${O}. Something else decided it, and it may be luck.`)}
+ else out.push('One of the two had too few births over this stretch to compare what a copy cost them.');
+ if(sim.slicePower!==0)out.push('Longer creatures are getting longer turns in this world, so cost alone says less than usual.');
+ const ps=t.pairs||[],f=(g,h)=>{const p=ps.find(p=>p.guest===g&&p.host===h);return p&&lives(p)},[before,after]=t.hosts;
+ if(!t.nowBor&&t.oldBor&&f(t.old,t.now)==='no')out.push(`${N} is immune to ${O}: in the test below ${O} died out${t.pairs.some(p=>p.guest===t.old&&p.host===t.now&&p.alive.some(n=>n))?', or nearly so,':''} every time.`+(before&&f(t.old,before)==='yes'?` It lived on ${before.name}, an earlier ${before.size===t.now.size?'version of the same length':'relative'}, so what changed between them is what shut it out.`:''));
+ if(t.nowBor&&after&&f(t.now,after)==='yes'&&t.oldBor&&f(t.old,after)==='no')out.push(`${N} can live on ${after.name}, the commonest host at the time. ${O} can't.`);
+ if(t.nowBor&&!t.oldBor&&f(t.now,t.old)==='yes')out.push(`${N} lives by running ${O}'s code.`);
+ return out}
+function why(t){told=t;const fresh=!t.pairs;if(fresh){t.pairs=pairs(t);t.testing=t.pairs.length>0}paintWhy();if(fresh&&t.testing)test(t)}
+function test(t){const id=++labId,finish=()=>{t.testing=false;if(told===t)paintWhy()};
+ try{const w=new Worker('lab.js');
+  w.onmessage=e=>{const d=e.data;if(d.done){w.terminate();finish();return}const p=t.pairs[d.i];if(d.part)p.tried=d.part;else p.alive=d.alive;if(told===t)paintWhy()};
+  w.onerror=()=>{w.terminate();t.failed=true;finish()};
+  w.postMessage({id,tests:t.pairs.map(p=>[p.host.code,p.guest.code])})}catch{t.failed=true;finish()}}
+function paintWhy(){const t=told,a=t.nowStats,b=t.oldStats,box=$('why');box.hidden=false;
+ const row=(name,f)=>el('tr',el('th',name),el('td',a?f(a):'–'),el('td',b?f(b):'–'));
+ const parts=[el('h3',`Why ${t.now.name} ${t.again?'retook the lead':'took over'} from ${t.old.name}`),...reasons(t).map(x=>el('p',x))];
+ if(a||b)parts.push(el('table',el('thead',el('tr',el('th',`${big(t.from)} to ${big(t.at)}`),el('th',t.now.name),el('th',t.old.name))),el('tbody',
+  row('Instructions per accurate copy',x=>String(x.cost)),row('Instructions per birth',x=>String(x.perBirth)),row('Accurate copies',x=>x.exact+'%'),
+  row('Turns begun in a living neighbour',x=>x.other+'%'),row("Turns begun in dead creatures' leftovers",x=>x.dead+'%'))));
+ if(t.pairs.length){const say=p=>t.failed&&!p.alive?'not tested':!p.alive?(p.tried?`testing, ${p.tried} of 3 done…`:'testing…'):!p.alive.length?"can't say: this host won't breed alone":({no:p.alive.some(n=>n)?'all but dies out':'dies out',yes:'lives',mixed:'sometimes lives'})[lives(p)]+` (${p.alive.join(', ')} left)`;
+  parts.push(el('h4','Can the parasite live on the host?'),el('table',el('tbody',...t.pairs.map(p=>el('tr',el('th',`${p.guest.name} on ${p.host.name}`),el('td',say(p)))))),note(t.failed?"The background test couldn't run here.":'Each was tried in three separate worlds holding only that host, with mutation off.'))}
+ if(t.base){const d=align([...t.base.code],[...t.now.code]);parts.push(el('h4',`What changed since ${t.base.name}${t.base===t.old?'':', its last successful '+(t.nowBor?'ancestor':'self-sufficient ancestor')}`));
+  if(d.same<.5)parts.push(el('p','Too much to line up.'));
+  else{const w=el('div',...d.rows.map(([k,c])=>{const e=el(k==='+'?'ins':k==='-'?'del':'span',(k===' '?'':k==='+'?'+':'−')+OPS[c.charCodeAt(0)-48]);return e}));w.className='diff';parts.push(w)}}
+ const ask=el('button',t.testing?'Testing…':'Ask Gemini why');ask.disabled=!!t.testing;ask.onclick=()=>askWhy(t);const bar=el('div',ask);bar.className='btns';parts.push(bar);
+ box.replaceChildren(...parts)}
+async function askWhy(t){const g=t.now;asked=g;
+ if(!t.answer){say(`Asking Gemini why ${g.name} took over…`);
+  const codes={new:t.now.code,old:t.old.code},role=new Map([[t.now,'new'],[t.old,'old']]),add=(k,x)=>{if(x&&!role.has(x)){role.set(x,k);codes[k]=x.code}};
+  add('base',t.base);t.pairs.forEach(p=>{add(p.host===t.hosts[0]?'before':'host',p.host);add('guest',p.guest)});
+  const fig=x=>x&&[x.cost,x.perBirth,x.exact,x.other,x.dead];
+  const body={takeover:{codes,figures:{new:fig(t.nowStats),old:fig(t.oldStats)},base:t.base?role.get(t.base):null,tests:t.pairs.filter(p=>p.alive&&p.alive.length).map(p=>[role.get(p.host),role.get(p.guest),p.alive])}};
+  try{const res=await fetch('explain.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await res.json();if(j.text)t.answer=j.text;else{if(told===t&&asked===g)say(j.setup?"Explain isn't available here just now.":j.error);return}}
+  catch{if(told===t&&asked===g)say("Explain isn't available here just now.");return}}
+ if(told===t&&asked===g)say(...paras(t.answer),note("Written by Google's Gemini from the code and the measurements above. It can be wrong."))}
+function inspect(){
+ if(!kind)return;if(told&&told.now!==kind){told=null;$('why').hidden=true}if(asked&&asked!==kind){asked=null;$('answer').hidden=true}const c=pick&&pick.live?pick:null,g=kind;
+ $('who').textContent=g.name;
+ $('what').textContent=`${g.size} instructions, ${g.count?g.count+' alive':'died out'}, `+(g.parent?`descended from ${g.parent}. `:'hand-written. ')+(g.ownBirths+g.borrowedBirths?(isBor(g)?'Mostly runs code outside its own block to copy itself.':'Mostly runs its own code to copy itself, though it may use a neighbour\'s markers.'):'Has not had a child yet.');
+ let at=-1;if(c){at=(c.ip-c.start)&sim.mask;const o=sim.byId[sim.owner[c.ip]];
+  $('regs').textContent=`ax ${c.ax} bx ${c.bx} cx ${c.cx} dx ${c.dx}, children ${c.children}, `+(at<c.size?`at instruction ${at}`:o===c.embryo&&o?'running inside its own unborn child':o&&o.live?`running inside ${o.geno.name}`:o?'running inside an unborn child':'running in free memory')}
+ else $('regs').textContent=pick?'The one you picked has died.':'';
+ const ops=c?Array.from({length:c.size},(_,i)=>sim.soup[(c.start+i)&sim.mask]):[...g.code].map(x=>x.charCodeAt(0)-48),key=ops.join();
+ $('explain').href='https://www.google.com/search?udm=50&q='+encodeURIComponent(question(g,ops));
+ if(key!==shape){shape=key;$('code').innerHTML=ops.map(o=>`<span${o<2?' class="n"':''}>${OPS[o]}</span>`).join('')}
+ const old=$('code').querySelector('.ip');if(old)old.classList.remove('ip');if(at>=0&&at<c?.size)$('code').children[at].classList.add('ip')}
+$('dish').onclick=e=>{const r=$('dish').getBoundingClientRect(),at=(v,n)=>Math.min(n-1,Math.max(0,v*n|0)),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height,id=sim.owner[$('view').value==='rows'?at(fy,64)*1024+at(fx,1024):addr[at(fy,W)*W+at(fx,W)]];let c=sim.byId[id];
+ hl=false;if(c&&!c.live){let m=sim.head;while(m&&m.embryo!==c)m=m.down;c=m}
+ if(c){pick=c;kind=c.geno;shape=''}draw();panels()};
+const label=()=>{$('play').textContent=playing?'Pause':'Play'},mutLabel=()=>{const r=RATES[$('mut').value];$('mutV').textContent=r===0?'off':r===1?'normal':'×'+r};
+$('play').onclick=()=>{playing=!playing;label()};
+$('cull').onclick=()=>{const n=sim.population;sim.cull(.5);report();log(sim.clock,`You killed ${n-sim.population} of ${n} creatures.`);draw();panels()};
+$('add').onclick=()=>{pick=sim.seedAncestor();kind=pick.geno;hl=false;shape='';seen.dead=false;report();log(sim.clock,'You added an ancestor, ',kind,'.');draw();panels()};
+$('restart').onclick=start;$('seed').onkeydown=e=>{if(e.key==='Enter')start()};
+$('mut').oninput=()=>{sim.setMutation(RATES[$('mut').value]);mutLabel()};$('view').onchange=()=>{const n=$('view').value==='rows'?1024:768;$('dish').width=$('dish').height=n;key();draw()};$('pow').onchange=()=>{sim.slicePower=+$('pow').value};
+let last=0,lastClock=0;
+// Up to 5.5 the slide redraws every frame; beyond that each frame gives the world more time and the slide redraws less often.
+const budget=v=>v<=5.5?11:11+(v-5.5)/1.5*59;
+function frame(t){
+ if(playing&&sim.cur){const v=+$('speed').value,end=performance.now()+budget(v);let n=v>=7?Infinity:Math.round(10**v);while(n>0&&performance.now()<end){advance(Math.min(n,20000));n-=20000}draw()}
+ if(t-last>250){const c=sim.clock-lastClock;$('rate').textContent=playing&&c>0?big(c/(t-last)*1e3)+'/s':'';lastClock=sim.clock;last=t;if(playing)panels()}requestAnimationFrame(frame)}
+label();mutLabel();start();$('view').onchange();if(reduced){advance(3e5);draw();panels()}requestAnimationFrame(frame);
+const ro=new ResizeObserver(chart);ro.observe($('chart'));
+}</script></body></html>
