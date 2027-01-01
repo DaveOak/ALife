@@ -60,3 +60,7 @@ rounding error.
 - Lenia was created by [Bert Wang-Chak Chan](https://chakazul.github.io/lenia.html).
 - The creature data in `lenia/creatures.js` is from the OpenLenia tutorial, copyright (c) 2021 Open
   Science Lenia, under the MIT License included in that file.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The creature data in `lenia/creatures.js` keeps its own MIT notice.
