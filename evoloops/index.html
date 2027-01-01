@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Evoloops</title>
+<meta name="description" content="Hiroki Sayama's Evoloop: loops made of nothing but grid cells that copy themselves, collide and evolve, live in your browser.">
+<link rel="canonical" href="https://oakgames.co.uk/alife/evoloops/">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4c9d6,#25102f);--card:light-dark(#fff4f7,#371b45);--ink:light-dark(#2a1140,#fbe6ee);--soft:light-dark(#65436f,#d3adc6);--own:light-dark(#7a2f8f,#d58be0);--bor:light-dark(#007568,#3fd0bd);--line:light-dark(#dba3b8,#5b3568)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px max(16px,3vw) 48px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}h2{font-size:20px;line-height:1.2;margin:0 0 8px}p{margin:6px 0 0;max-width:68ch}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
+.card{background:var(--card);border-radius:14px;padding:18px}
+#dish{display:block;width:100%;aspect-ratio:1;border-radius:14px;cursor:crosshair;background:#05060a;touch-action:none;image-rendering:pixelated}
+.side{display:grid;gap:16px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input[type=text]{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:transparent;padding:0 14px}
+option{background:var(--card)}a{color:inherit;text-underline-offset:3px}button{cursor:pointer}button.main{background:var(--ink);color:var(--card);border-color:var(--ink);min-width:88px}
+:focus-visible{outline:3px solid var(--bor);outline-offset:2px}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:4px 12px;align-items:center;margin-top:12px}.set select,.set input{width:100%}input[type=range]{accent-color:var(--own);min-height:44px}
+small{font-size:14px;color:var(--soft)}
+#key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;min-height:24px;font-size:14px}#key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+#chart{display:block;width:100%;height:150px;margin-top:10px;border-radius:5px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.nums b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+#log{margin:0;padding:0;list-style:none;max-height:240px;overflow:auto}#log li{display:flex;gap:12px;padding:5px 0;border-top:1px solid var(--line)}#log span{color:var(--soft);min-width:5em;font-variant-numeric:tabular-nums}
+#genes{font-family:ui-monospace,Menlo,monospace;font-size:14px;overflow-wrap:anywhere}
+@media(max-width:640px){.top,.low{grid-template-columns:minmax(0,1fr);gap:16px}}
+</style></head><body><main>
+<p style="margin:0 0 12px"><a href="../">Artificial life</a></p>
+<h1>Evoloops</h1>
+<p>These loops copy themselves, and the copying is all done by simple rules about neighbouring cells. When loops collide the copies can go wrong, and evolution follows. Hiroki Sayama created them in 1998.</p>
+<div class="top">
+<canvas id="dish" width="800" height="800" role="img" aria-label="The live world of loops. Click a loop to read its genes."></canvas>
+<div class="side">
+<section class="card"><div class="nums"><div><b id="nLoops"></b><small>whole loops</small></div><div><b id="nTop"></b><small>commonest size</small></div><div><b id="nStep"></b><small>steps</small></div></div>
+<svg id="chart" viewBox="0 0 400 150" preserveAspectRatio="none" role="img" aria-label="Number of loops of each size over time"></svg>
+<div id="key"></div></section>
+<section class="card"><div class="btns"><button id="play" class="main">Pause</button><button id="one">Step</button><button id="half">Wipe out half</button><button id="restart">Restart</button></div>
+<div class="set">
+<label for="speed">Speed <small id="speedV"></small></label><input id="speed" type="range" min="2" max="14" step="0.5" value="8">
+<label for="tool">Clicking</label><select id="tool"><option value="read">Reads a loop's genes</option><option value="erase">Rubs out</option><option value="add">Adds a size 13 loop</option></select>
+<label for="view">Colour by</label><select id="view"><option value="size">Loop size</option><option value="state">What each cell does</option></select>
+<label for="start">Start with</label><select id="start"><option value="1">One loop</option><option value="3">3 scattered loops</option><option value="5">5 scattered loops</option></select>
+<label for="world">World</label><select id="world"><option value="128">128 by 128</option><option value="200" selected>200 by 200</option><option value="320">320 by 320</option></select>
+</div></section>
+</div></div>
+<div class="low">
+<section class="card"><h2 id="who">A loop's genes</h2><p id="genes">Click a loop to read it.</p><p id="whoText"></p></section>
+<section class="card"><h2>What happened</h2><ol id="log"></ol></section>
+<section class="card"><h2>How a loop copies itself</h2><p>A loop is a ring of core cells between two walls of sheath. Genes run round the ring, and there are only two kinds: grow, and turn left. A copy of each also runs out along an arm, which grows and turns until it meets itself and closes into a new loop. Then the two cut apart.</p><p>The genes are both the plan and the cargo: the arm follows them, and they end up inside the new loop.</p></section>
+<section class="card"><h2>Why they shrink</h2><p>Nothing here is random and nobody scores the loops. They crash into each other as space runs out, and a crash can change which genes reach a copy. Badly broken loops dissolve, which frees up room.</p><p>A smaller loop has less to build, so it copies sooner and fits into smaller gaps. Starting from one loop, size 4 took over in all five worlds I ran, from 128 to 320 cells wide. From scattered loops, size 4 won in ten worlds out of twelve. The other two jammed: two pairs of loops ended up so close together that neither could finish a copy, and they went round the same cycle forever.</p></section>
+</div>
+<p><small>The rules are Sayama's, as published with the <a href="https://golly.sourceforge.io/">Golly</a> simulator, and this page gives the same result for every possible neighbourhood.</small></p>
+</main>
+<script src="evo.js"></script>
+<script>{
+const $=i=>document.getElementById(i),cv=$('dish'),ctx=cv.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,num=v=>v.toLocaleString('en-GB');
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),pack=c=>(255<<24|c[2]<<16|c[1]<<8|c[0])>>>0,mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const BLACK=rgb('#05060a'),WHITE=[255,255,255];
+// A fixed colour for each size, so a colour means the same thing all through a run.
+const SIZES={3:'#ffffff',4:'#ff5fa8',5:'#ff8a1f',6:'#f5c518',7:'#a6e03a',8:'#35c97a',9:'#1fc7c1',10:'#39a5ff',11:'#5b73ff',12:'#9a6bff',13:'#d23c34',14:'#b98a6a'},OTHER='#9aa3ad',hue=s=>SIZES[s]||OTHER;
+const STATES=['#05060a','#4a4f63','#c0392f','#35c6e8','#f5c518','#ff5fa8','#ffffff','#5fd35a','#8a4dff'].map(h=>pack(rgb(h)));
+const shade=s=>{const c=rgb(hue(s)),f=pack(mix(c,BLACK,.35)),g=pack(mix(c,WHITE,.75));return[pack(mix(c,BLACK,.82)),pack(mix(c,BLACK,.7)),f,g,g,g,g,pack(mix(c,WHITE,.35)),g]};
+const shades={},GREY=[pack(BLACK),pack([44,48,60]),pack([92,98,112]),...Array(5).fill(pack([150,156,170])),pack([138,77,255])];
+let w,small=document.createElement('canvas'),sctx=small.getContext('2d'),img,px,seed=1,playing=!reduced,owed=0,last=0,hist,every,lead,seen,rising,picked=null,found=[];
+const rate=()=>2**+$('speed').value,showRate=()=>{$('speedV').textContent='up to '+num(Math.round(rate()))+' a second'};
+function build(){w=new Evoloop({size:+$('world').value,loops:+$('start').value,seed});small.width=small.height=w.n;img=sctx.createImageData(w.n,w.n);px=new Uint32Array(img.data.buffer);
+ hist=[];every=100;lead=13;seen=new Set([13]);rising=[0,0];owed=0;picked=null;$('log').replaceChildren();$('who').textContent="A loop's genes";$('genes').textContent='Click a loop to read it.';$('whoText').textContent='';
+ log($('start').value==='1'?'One loop of size 13.':$('start').value+' loops of size 13.');note();draw()}
+function log(t){const li=document.createElement('li'),s=document.createElement('span');s.textContent=num(w.step);li.append(s,t);$('log').prepend(li)}
+const tally=l=>{const c={};for(const o of l)c[o.size]=(c[o.size]||0)+1;return c};
+const commonest=c=>+Object.keys(c).sort((a,b)=>c[b]-c[a]||a-b)[0]||0;
+// Every hundred steps: a point for the chart, the first loop of each size, and changes at the top. A new
+// commonest size must lead for ten checks running, so near ties don't fill the log.
+function note(){const c=tally(w.loops());if(w.step%every===0){hist.push(c);if(hist.length>400){hist=hist.filter((_,i)=>i%2===0);every*=2}}
+ for(const s of Object.keys(c).map(Number).sort((a,b)=>b-a))if(!seen.has(s)){seen.add(s);log(`First loop of size ${s}.`)}
+ const t=commonest(c);rising=t&&t!==lead&&c[t]>=3?[t,rising[0]===t?rising[1]+1:1]:[0,0];if(rising[1]>=10){log(`Size ${t} is now the commonest, with ${c[t]} loops.`);lead=t}}
+function draw(){const n=w.n,A=w.cells;found=w.loops();
+ if($('view').value==='state')for(let i=0;i<px.length;i++)px[i]=STATES[A[i]];
+ else{for(let i=0;i<px.length;i++)px[i]=GREY[A[i]];
+  for(const l of found){const p=shades[l.size]??=shade(l.size),e=l.size+2;for(let j=-2;j<e;j++)for(let i=-2;i<e;i++){const k=w.at(l.x+i,l.y+j);if(A[k]||(i>=-1&&j>=-1&&i<e-1&&j<e-1))px[k]=p[A[k]]}}}
+ sctx.putImageData(img,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(small,0,0,800,800);
+ if(picked&&w.step===picked.step){const k=800/n;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeRect((picked.x-2)*k,(picked.y-2)*k,(picked.size+4)*k,(picked.size+4)*k)}
+ const c=tally(found);$('nLoops').textContent=num(found.length);$('nTop').textContent=commonest(c)||'none';$('nStep').textContent=num(w.step);chart(c)}
+function chart(now){const all=[...new Set(hist.flatMap(h=>Object.keys(h).map(Number)))].sort((a,b)=>a-b),max=Math.max(1,...hist.map(h=>Object.values(h).reduce((a,b)=>a+b,0))),X=i=>(i/Math.max(1,hist.length-1)*400).toFixed(1),base=hist.map(()=>0);
+ $('chart').innerHTML=all.map(s=>{const lo=base.map(v=>(149-v/max*146).toFixed(1));hist.forEach((h,i)=>{base[i]+=h[s]||0});const hi=base.map(v=>(149-v/max*146).toFixed(1));return`<path d="M${hi.map((v,i)=>X(i)+' '+v).join('L')}L${lo.map((v,i)=>X(i)+' '+v).reverse().join('L')}Z" fill="${hue(s)}"/>`}).join('');
+ $('key').innerHTML=Object.keys(now).map(s=>`<span><i style="background:${hue(s)}"></i>Size ${s}: ${now[s]}</span>`).join('')}
+function step(){w.run();if(w.step%100===0)note()}
+function frame(t){const dt=Math.min(.1,(t-last)/1e3);last=t;if(playing){owed=Math.min(owed+dt*rate(),rate()/5+1);if(owed>=1){const end=performance.now()+13;do{step();owed--}while(owed>=1&&performance.now()<end);draw()}}requestAnimationFrame(frame)}
+const setPlay=p=>{playing=p;$('play').textContent=p?'Pause':'Play'};
+$('play').onclick=()=>setPlay(!playing);$('one').onclick=()=>{setPlay(false);step();draw()};$('restart').onclick=()=>{seed=1+Math.floor(Math.random()*2e9);build()};
+$('half').onclick=()=>{w.cells.fill(0,0,Math.floor(w.n/2)*w.n);log('You wiped out the top half.');draw()};
+$('speed').oninput=showRate;$('view').onchange=draw;$('start').onchange=$('world').onchange=build;
+function read(x,y){const l=found.find(l=>{const d=(a,b)=>((a-b+2)%w.n+w.n)%w.n;return d(x,l.x)<l.size+4&&d(y,l.y)<l.size+4});
+ if(!l){$('who').textContent="A loop's genes";$('genes').textContent='That isn\'t a whole loop. Try one in colour.';$('whoText').textContent='';return}
+ setPlay(false);picked={...l,step:w.step};const g=(l.ring.match(/7/g)||[]).length,t=(l.ring.match(/4/g)||[]).length;
+ $('who').textContent=`A loop of size ${l.size}`;$('genes').textContent=[...l.ring].map(c=>c==='7'?'G':c==='4'?'T':'·').join('');
+ $('whoText').textContent=`Read once round the ring: ${g} grow ${g===1?'gene':'genes'} (G) and ${t} turn ${t===1?'gene':'genes'} (T). Dots are plain core. Genes being copied or passing into an arm can be missing or show twice.`;draw()}
+function act(e,down){const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*w.n),y=Math.floor((e.clientY-r.top)/r.height*w.n),t=$('tool').value;
+ if(t==='erase'){w.erase(x,y,7);draw()}else if(down&&t==='read')read(x,y);else if(down){if(w.place(x-8,y-8))log('You added a loop of size 13.');else log('No room there for a new loop.');draw()}}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);act(e,true)};cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))act(e,false)};
+showRate();setPlay(playing);build();if(reduced){while(w.step<20000)step();draw()}requestAnimationFrame(t=>{last=t;frame(t)});
+}</script></body></html>

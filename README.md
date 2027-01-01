@@ -9,6 +9,8 @@ Plain HTML and JavaScript: no build step and nothing to install.
   gliding creatures of Bert Wang-Chak Chan's Lenia.
 - **[Life with genes](https://oakgames.co.uk/alife/genes/)**: Conway's Game of Life where each cell
   carries three colour genes, one from each parent, and shows only the highest-ranking one.
+- **[Evoloops](https://oakgames.co.uk/alife/evoloops/)**: Hiroki Sayama's loops of cells, which copy
+  themselves, collide and evolve.
 
 To run it locally, serve this folder and open <http://localhost:8000/>:
 
@@ -73,8 +75,22 @@ With a separate rule for mixed cells and no eating, over 12 seeds each:
 - **Conway that won't settle** (pure B3/S23, mixed B3/S236): still at about 5% births a step after 15,000
   steps, against about 0.5% for plain Conway.
 
+## Evoloops
+
+`evo.js` is the engine: Sayama's listed rules, then the general ones that cover every other case. It was
+checked against the `Evoloop` rule that comes with Golly. All 59,049 possible neighbourhoods give the same
+result, and so does a 200 by 200 world after 8,000 steps. The table in CellPyLib lists the same rules but
+fills the gaps without Evoloop's additions. Loops still evolve there, along a different path.
+
+Starting from one loop of size 13, size 4 was the commonest by the end in all five worlds run, 128 to 320
+cells wide. From scattered loops it won in 10 of 12. The other two, both 128 wide, jammed into a repeating
+cycle of four loops.
+
 ## Credits
 
+- Evoloop was created by [Hiroki Sayama](https://bingdev.binghamton.edu/sayama/sdsr/). The rules were read
+  from the tables in [Golly](https://golly.sourceforge.io/) and
+  [CellPyLib](https://github.com/lantunes/cellpylib).
 - Tierra was created by [Tom Ray](https://www.tomray.me/tierra/index.html).
 - Lenia was created by [Bert Wang-Chak Chan](https://chakazul.github.io/lenia.html).
 - The creature data in `lenia/creatures.js` is from the OpenLenia tutorial, copyright (c) 2021 Open
