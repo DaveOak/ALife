@@ -7,6 +7,8 @@ Plain HTML and JavaScript: no build step and nothing to install.
   shared memory, mutate, and evolve parasites. Uses Ray's instruction set and ancestor.
 - **[Lenia](https://oakgames.co.uk/alife/lenia/)**: 15 stages from Conway's Game of Life to the smooth,
   gliding creatures of Bert Wang-Chak Chan's Lenia.
+- **[Life with genes](https://oakgames.co.uk/alife/genes/)**: Conway's Game of Life where each cell
+  carries three colour genes, one from each parent, and shows only the highest-ranking one.
 
 To run it locally, serve this folder and open <http://localhost:8000/>:
 
@@ -53,6 +55,15 @@ Follows the [OpenLenia tutorial](https://github.com/OpenLenia/Lenia-Tutorial), "
 `lenia.js` is the engine, `stages.js` the 15 stages and their rules, and `creatures.js` the tutorial's
 creatures. The engine was checked against the tutorial's Python code over 60 steps and agrees to
 rounding error.
+
+## Life with genes
+
+`genes.js` is the engine. In the original rule colour is only passed on, so the shapes are exactly
+Conway's. The variations add a circular ranking, colours that eat each other, limits on who can breed,
+and other Life rules. The same seed and settings always give the same world.
+
+In a 48 by 48 world under B3/S0123 with eating, 24 runs of 6,000 steps all kept three colours with
+three genes per cell, and none did with a single copied colour.
 
 ## Credits
 

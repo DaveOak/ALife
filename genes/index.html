@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Life with genes</title>
+<meta name="description" content="Conway's Game of Life where every cell carries three colour genes, one from each parent, live in your browser.">
+<link rel="canonical" href="https://oakgames.co.uk/alife/genes/">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4c9d6,#25102f);--card:light-dark(#fff4f7,#371b45);--ink:light-dark(#2a1140,#fbe6ee);--soft:light-dark(#65436f,#d3adc6);--own:light-dark(#7a2f8f,#d58be0);--bor:light-dark(#007568,#3fd0bd);--line:light-dark(#dba3b8,#5b3568);--r:#e03c46;--g:#28aa5a;--b:#3a6cf0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px max(16px,3vw) 48px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}h2{font-size:20px;line-height:1.2;margin:0 0 8px}p{margin:6px 0 0;max-width:68ch}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
+.card{background:var(--card);border-radius:14px;padding:18px}
+#dish{display:block;width:100%;aspect-ratio:1;border-radius:14px;cursor:crosshair;background:#fff7f9;touch-action:none;image-rendering:pixelated}
+.side{display:grid;gap:16px}#text{min-height:6em;margin-top:12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input[type=text]{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:transparent;padding:0 14px}
+option{background:var(--card)}a{color:inherit;text-underline-offset:3px}button{cursor:pointer}button.main{background:var(--ink);color:var(--card);border-color:var(--ink);min-width:88px}
+:focus-visible{outline:3px solid var(--bor);outline-offset:2px}[aria-invalid=true]{outline:2px solid var(--r)}
+#preset{width:100%;font-weight:700}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:4px 12px;align-items:center;margin-top:12px}.set select,.set input{width:100%}input[type=range]{accent-color:var(--own);min-height:44px}
+small{font-size:14px;color:var(--soft)}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:12px}.bar{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--bg)}.bar i{display:block}
+#chart{display:block;width:100%;height:110px;margin-top:12px}
+@media(max-width:640px){.top,.low{grid-template-columns:minmax(0,1fr);gap:16px}#text{min-height:0}}
+</style></head><body><main>
+<p style="margin:0 0 12px"><a href="../">Artificial life</a></p>
+<h1>Life with genes</h1>
+<p>In Conway's Game of Life every new cell has exactly three parents. Here each cell also carries three colour genes, and a newborn takes one at random from each parent. A cell shows only its highest-ranking colour, so others can stay hidden and turn up again generations later.</p>
+<div class="top">
+<canvas id="dish" width="160" height="160" role="img" aria-label="The live world. Click or drag to scatter new cells."></canvas>
+<div class="side">
+<section class="card"><select id="preset" aria-label="World"></select><p id="text" aria-live="polite"></p>
+<div class="bars"><span>Shown</span><div class="bar" id="show" role="img"></div><span>Carried</span><div class="bar" id="gene" role="img"></div></div>
+<svg id="chart" viewBox="0 0 400 110" preserveAspectRatio="none" role="img" aria-label="Share of genes carried of each colour over time"></svg>
+<p><small id="stat"></small></p></section>
+<section class="card"><div class="btns"><button id="play" class="main">Pause</button><button id="one">Step</button><button id="restart">Restart</button><button id="fresh">New random start</button></div>
+<div class="set">
+<label for="speed">Speed <small id="speedV"></small></label><input id="speed" type="range" min="0" max="8" step="0.25" value="4">
+<label for="view">Colour by</label><select id="view"><option value="show">Colour shown</option><option value="gene">Genes carried, blended</option><option value="pure">Hidden genes only</option></select>
+<label for="rule">Life rule</label><input id="rule" type="text" spellcheck="false" autocomplete="off">
+<label for="ranking">Ranking</label><select id="ranking"><option value="ordered">Red, then green, then blue</option><option value="cyclic">Circular: each beats the next</option></select>
+<label for="eat">Eating</label><select id="eat"><option value="0">Off</option><option value="1">Killed by 1 neighbour</option><option value="2">Killed by 2 neighbours</option><option value="3">Killed by 3 neighbours</option></select>
+<label for="hidden">Genes</label><select id="hidden"><option value="1">Three, one from each parent</option><option value="0">One, copied from a parent</option></select>
+<label for="mating">Who can breed</label><select id="mating"><option value="any">Any three</option><option value="outbreed">Not three of one colour</option><option value="kin">Only three of one colour</option></select>
+<label for="world">World</label><select id="world"><option value="48">48 by 48</option><option value="96">96 by 96</option><option value="160" selected>160 by 160</option><option value="256">256 by 256</option></select>
+</div></section>
+</div></div>
+<div class="low">
+<section class="card"><h2>How it works</h2><p>A Life rule lists neighbour counts. In B3/S23, a cell is born with 3 live neighbours and survives with 2 or 3. Without eating, colour never changes who lives, so the shapes are exactly the ones you'd get without it.</p><p>With eating on, red kills green, green kills blue and blue kills red. The circular ranking follows the same order; a cell holding all three colours shows its first.</p></section>
+<section class="card"><h2>What the genes do</h2><p>Hidden genes seem to act as a reserve. In Restless patches about three cells in four carry a colour they don't show, so a colour being wiped out can survive unseen inside others and come back.</p><p>It shows most in a small world. I ran Restless patches 24 times at 48 by 48 with each kind of inheritance. With one copied colour, every run had lost a colour by step 6,000. With three genes, every run still had all three. At 96 by 96 both kinds lasted in all six runs of each.</p></section>
+</div>
+</main>
+<script src="genes.js"></script>
+<script>{
+const $=i=>document.getElementById(i),cv=$('dish'),ctx=cv.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RGB=[[224,60,70],[40,170,90],[58,108,240]],NAMES=['red','green','blue'],VARS=['--r','--g','--b'],PAPER=[255,247,249],pack=c=>(255<<24|c[2]<<16|c[1]<<8|c[0])>>>0;
+const PRESETS=[
+ {name:'The 1990s original',rule:'B3/S23',ranking:'ordered',eat:0,speed:3.5,text:'Plain Conway, with the genes along for the ride. Blue starts rare, at about 1 cell in 27, because red and green hide it. As small groups inbreed, families become pure and blue comes out.'},
+ {name:'Chasing mazes',rule:'B3/S234',ranking:'cyclic',eat:1,speed:4.5,text:'Cells can also survive with four neighbours, which makes mazes. Each colour eats the next, so territories form and chase one another.'},
+ {name:'Slow empires',rule:'B3/S2345',ranking:'cyclic',eat:1,speed:6,text:'Denser mazes, with quiet centres and fighting only along the borders.'},
+ {name:'Restless patches',rule:'B3/S0123',ranking:'cyclic',eat:1,speed:4.5,text:'Cells can live alone here. The patches are small and the mix stays remarkably even.'},
+ {name:'Storm',rule:'B34/S34',ranking:'cyclic',eat:1,speed:4,text:'Three or four neighbours bring a birth, and the whole world boils.'},
+ {name:'Mazes without eating',rule:'B3/S234',ranking:'cyclic',eat:0,speed:4.5,text:'The same rule as Chasing mazes with eating switched off. It freezes into confetti almost at once.'},
+ {name:'Small world, no hidden genes',rule:'B3/S0123',ranking:'cyclic',eat:1,hidden:0,world:48,speed:6,text:'Restless patches in a small world, where each cell has one colour, copied from one parent. Before long a colour dies out and the balance collapses. Then set Genes to three and watch it last.'},
+];
+PRESETS.forEach((p,i)=>$('preset').append(new Option(p.name,i)));
+let w,img,px,seed=4,playing=!reduced,owed=0,last=0,hist,every,pal;
+const rate=()=>2**+$('speed').value;
+function palettes(){const mixOf=(g,keep)=>{const h=g.filter(keep);return h.length?pack([0,1,2].map(k=>h.reduce((t,v)=>t+RGB[v][k],0)/h.length)):pack([222,206,216])};
+ const s=i=>w.shows[i+1];pal={show:[pack(PAPER),...TRIPLES.map((g,i)=>pack(RGB[s(i)]))],gene:[pack(PAPER),...TRIPLES.map(g=>mixOf(g,()=>true))],pure:[pack(PAPER),...TRIPLES.map((g,i)=>mixOf(g,v=>v!==s(i)))]}}
+function build(){const n=+$('world').value,r=$('rule').value;w=new GeneLife({size:n,rules:[r,r,r],ranking:$('ranking').value,eat:+$('eat').value,hidden:$('hidden').value==='1',mating:$('mating').value,seed});
+ cv.width=cv.height=n;img=ctx.createImageData(n,n);px=new Uint32Array(img.data.buffer);hist=[];every=1;owed=0;palettes();note();draw()}
+function load(i){const p=PRESETS[i];$('preset').value=i;$('text').textContent=p.text;$('rule').value=p.rule;$('rule').removeAttribute('aria-invalid');$('ranking').value=p.ranking;$('eat').value=p.eat;$('hidden').value=p.hidden??1;$('mating').value='any';$('world').value=p.world||160;$('speed').value=p.speed;$('speedV').textContent=Math.round(rate())+' a second';build()}
+function note(c){if(!c){c=w.census()}hist.push(c.gene);if(hist.length>400){hist=hist.filter((_,i)=>i%2===0);every*=2}}
+function draw(){const p=pal[$('view').value],a=w.cells;for(let i=0;i<px.length;i++)px[i]=p[a[i]];ctx.putImageData(img,0,0);
+ const c=w.census(),pc=v=>Math.round(v*100);
+ for(const k of['show','gene']){$(k).innerHTML=c[k].map((v,i)=>`<i style="width:${v*100}%;background:var(${VARS[i]})"></i>`).join('');$(k).setAttribute('aria-label',c[k].map((v,i)=>`${NAMES[i]} ${pc(v)}%`).join(', '))}
+ const top=Math.max(.5,...hist.map(h=>Math.max(...h)));$('chart').innerHTML=[0,1,2].map(k=>`<path d="${hist.map((h,i)=>`${i?'L':'M'}${(i/Math.max(1,hist.length-1)*400).toFixed(1)} ${(107-h[k]/top*104).toFixed(1)}`).join('')}" fill="none" stroke="var(${VARS[k]})" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('');
+ $('stat').textContent=`Step ${w.step.toLocaleString('en-GB')}. ${c.live.toLocaleString('en-GB')} cells, ${w.births.toLocaleString('en-GB')} born in the last step. The lines are the genes carried over time.`}
+function step(){w.run();if(w.step%every===0)note()}
+function frame(t){const dt=Math.min(.1,(t-last)/1e3);last=t;if(playing){owed=Math.min(owed+dt*rate(),60);if(owed>=1){const end=performance.now()+12;do{step();owed--}while(owed>=1&&performance.now()<end);draw()}}requestAnimationFrame(frame)}
+const setPlay=p=>{playing=p;$('play').textContent=p?'Pause':'Play'};
+$('play').onclick=()=>setPlay(!playing);$('one').onclick=()=>{setPlay(false);step();draw()};$('restart').onclick=build;$('fresh').onclick=()=>{seed=1+Math.floor(Math.random()*2e9);build()};
+$('preset').onchange=e=>load(+e.target.value);$('speed').oninput=()=>{$('speedV').textContent=Math.round(rate())+' a second'};$('view').onchange=draw;
+$('world').onchange=$('hidden').onchange=build;
+// These can change while the world runs.
+$('rule').onchange=()=>{const r=$('rule').value.trim().toUpperCase(),ok=/^B[0-8]*\/S[0-8]*$/.test(r);$('rule').setAttribute('aria-invalid',!ok);if(ok){$('rule').value=r;w.setRules([r,r,r])}};
+$('eat').onchange=()=>{w.eat=+$('eat').value};$('mating').onchange=()=>{w.mating=$('mating').value};
+$('ranking').onchange=()=>{w.setRanking($('ranking').value);palettes();draw()};
+function scatter(e){const r=cv.getBoundingClientRect(),n=w.n,x=Math.floor((e.clientX-r.left)/r.width*n),y=Math.floor((e.clientY-r.top)/r.height*n);
+ for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++)if(i*i+j*j<=25&&Math.random()<.4){const g=Math.floor(Math.random()*($('hidden').value==='1'?27:3));w.cells[((y+j)%n+n)%n*n+((x+i)%n+n)%n]=1+($('hidden').value==='1'?g:g*13)}draw()}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);scatter(e)};cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))scatter(e)};
+setPlay(playing);load(1);requestAnimationFrame(t=>{last=t;frame(t)});
+}</script></body></html>

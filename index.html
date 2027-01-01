@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>Artificial life</title>
-<meta name="description" content="Artificial life experiments that run in your browser, including Tom Ray's Tierra and Lenia.">
+<meta name="description" content="Artificial life experiments that run in your browser, including Tom Ray's Tierra, Lenia and Life with genes.">
 <link rel="canonical" href="https://oakgames.co.uk/alife/">
 <meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
@@ -46,6 +46,17 @@ small{font-size:15px;color:var(--soft)}
 <p><small><a href="https://chakazul.github.io/lenia.html">Lenia</a> is by Bert Wang-Chak Chan. This version follows the <a href="https://github.com/OpenLenia/Lenia-Tutorial">OpenLenia tutorial</a>. Read more about it <a href="https://en.wikipedia.org/wiki/Lenia">on Wikipedia</a>.</small></p>
 </div>
 </article>
+<article id="genes">
+<a class="pic" href="genes/" aria-label="Open Life with genes"><canvas id="mazes" width="128" height="128"></canvas></a>
+<div>
+<h2><a href="genes/">Life with genes</a></h2>
+<p>In Conway's Game of Life every new cell has three parents. Here each cell also carries three colour genes, one from each parent, and shows only the one that ranks highest. The others stay hidden, and can turn up again generations later.</p>
+<p>In this picture each colour also eats the next: red eats green, green eats blue, blue eats red. Their territories chase each other round and round.</p>
+<p>Start with the original, then change who eats whom, who can breed, and the rule of Life itself.</p>
+<a class="go" href="genes/">Open Life with genes</a>
+<p><small>The gene rule dates from a program written in the 1990s and rebuilt from memory. The eating and the other variations were added for this page.</small></p>
+</div>
+</article>
 </main>
 <footer><a href="https://oakgames.co.uk/">Oak Games</a> · <a href="https://github.com/DaveOak/ALife">Source code on GitHub</a></footer>
 <script src="tierra/sim.js"></script>
@@ -77,4 +88,15 @@ const draw=()=>{world.A[0].forEach((v,i)=>{px[i]=ramp[v*255|0]});ctx.putImageDat
 for(let i=0;i<30;i++)world.run();draw();
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let seen=true,last=0;new IntersectionObserver(e=>{seen=e[0].isIntersecting}).observe(cv);
  const frame=t=>{if(seen&&t-last>=30){last=t;world.run();draw()}requestAnimationFrame(frame)};requestAnimationFrame(frame)}
+}</script>
+<script src="genes/genes.js"></script>
+<script>{
+// Chasing mazes, in a small world.
+const N=128,cv=document.getElementById('mazes'),ctx=cv.getContext('2d'),img=ctx.createImageData(N,N),px=new Uint32Array(img.data.buffer);
+const col=[[224,60,70],[40,170,90],[58,108,240],[255,247,249]].map(([r,g,b])=>(255<<24|b<<16|g<<8|r)>>>0),rule='B3/S234';
+const life=new GeneLife({size:N,rules:[rule,rule,rule],ranking:'cyclic',eat:1,seed:4});
+const draw=()=>{for(let i=0;i<px.length;i++)px[i]=col[life.shows[life.cells[i]]];ctx.putImageData(img,0,0)};
+for(let i=0;i<300;i++)life.run();draw();
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let seen=true,last=0;new IntersectionObserver(e=>{seen=e[0].isIntersecting}).observe(cv);
+ const frame=t=>{if(seen&&t-last>=60){last=t;life.run();draw()}requestAnimationFrame(frame)};requestAnimationFrame(frame)}
 }</script></body></html>
