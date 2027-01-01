@@ -60,10 +60,18 @@ rounding error.
 
 `genes.js` is the engine. In the original rule colour is only passed on, so the shapes are exactly
 Conway's. The variations add a circular ranking, colours that eat each other, limits on who can breed,
-and other Life rules. The same seed and settings always give the same world.
+other Life rules, and a separate rule for mixed cells, whose three genes aren't all the same. The same seed and settings always give the same world.
 
 In a 48 by 48 world under B3/S0123 with eating, 24 runs of 6,000 steps all kept three colours with
 three genes per cell, and none did with a single copied colour.
+
+With a separate rule for mixed cells and no eating, over 12 seeds each:
+
+- **Hybrid vigour** (pure B3/S23, mixed B3/S0123): started at 98% red, all three colours were back to
+  about a third each by step 2,000. Each rule on its own settles down.
+- **Hybrid zones** (pure B3/S01234, mixed B3/S67): started at 90% red, green and blue died out every time.
+- **Conway that won't settle** (pure B3/S23, mixed B3/S236): still at about 5% births a step after 15,000
+  steps, against about 0.5% for plain Conway.
 
 ## Credits
 

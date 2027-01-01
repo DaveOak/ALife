@@ -40,18 +40,20 @@ small{font-size:14px;color:var(--soft)}
 <section class="card"><div class="btns"><button id="play" class="main">Pause</button><button id="one">Step</button><button id="restart">Restart</button><button id="fresh">New random start</button></div>
 <div class="set">
 <label for="speed">Speed <small id="speedV"></small></label><input id="speed" type="range" min="0" max="8" step="0.25" value="4">
-<label for="view">Colour by</label><select id="view"><option value="show">Colour shown</option><option value="gene">Genes carried, blended</option><option value="pure">Hidden genes only</option></select>
+<label for="view">Colour by</label><select id="view"><option value="show">Colour shown</option><option value="gene">Genes carried, blended</option><option value="pure">Hidden genes only</option><option value="mix">Pure, or mixed (dark)</option></select>
 <label for="rule">Life rule</label><input id="rule" type="text" spellcheck="false" autocomplete="off">
+<label for="mixed">Rule for mixed cells</label><input id="mixed" type="text" spellcheck="false" autocomplete="off" placeholder="Same">
 <label for="ranking">Ranking</label><select id="ranking"><option value="ordered">Red, then green, then blue</option><option value="cyclic">Circular: each beats the next</option></select>
 <label for="eat">Eating</label><select id="eat"><option value="0">Off</option><option value="1">Killed by 1 neighbour</option><option value="2">Killed by 2 neighbours</option><option value="3">Killed by 3 neighbours</option></select>
 <label for="hidden">Genes</label><select id="hidden"><option value="1">Three, one from each parent</option><option value="0">One, copied from a parent</option></select>
 <label for="mating">Who can breed</label><select id="mating"><option value="any">Any three</option><option value="outbreed">Not three of one colour</option><option value="kin">Only three of one colour</option></select>
+<label for="red">Start</label><select id="red"><option value="">Colours even</option><option value="0.9">90% red</option></select>
 <label for="world">World</label><select id="world"><option value="48">48 by 48</option><option value="96">96 by 96</option><option value="160" selected>160 by 160</option><option value="256">256 by 256</option></select>
 </div></section>
 </div></div>
 <div class="low">
-<section class="card"><h2>How it works</h2><p>A Life rule lists neighbour counts. In B3/S23, a cell is born with 3 live neighbours and survives with 2 or 3. Without eating, colour never changes who lives, so the shapes are exactly the ones you'd get without it.</p><p>With eating on, red kills green, green kills blue and blue kills red. The circular ranking follows the same order; a cell holding all three colours shows its first.</p></section>
-<section class="card"><h2>What the genes do</h2><p>Hidden genes seem to act as a reserve. In Restless patches about three cells in four carry a colour they don't show, so a colour being wiped out can survive unseen inside others and come back.</p><p>It shows most in a small world. I ran Restless patches 24 times at 48 by 48 with each kind of inheritance. With one copied colour, every run had lost a colour by step 6,000. With three genes, every run still had all three. At 96 by 96 both kinds lasted in all six runs of each.</p></section>
+<section class="card"><h2>How it works</h2><p>A Life rule lists neighbour counts. In B3/S23, a cell is born with 3 live neighbours and survives with 2 or 3. With one rule for everyone and no eating, genes never change who lives, so the shapes are exactly Conway's.</p><p>Mixed cells, whose three genes aren't all the same, can be given a rule of their own. Then it matters who your parents were.</p><p>With eating on, red kills green, green kills blue and blue kills red. The circular ranking follows the same order; a cell holding all three colours shows its first.</p></section>
+<section class="card"><h2>What the genes do</h2><p>Hidden genes seem to act as a reserve. In Restless patches about three cells in four carry a colour they don't show, so a colour being wiped out can survive unseen inside others and come back.</p><p>It shows most in a small world. I ran Restless patches 24 times at 48 by 48 with each kind of inheritance. With one copied colour, every run had lost a colour by step 6,000. With three genes, every run still had all three. At 96 by 96 both kinds lasted in all six runs of each.</p><p>Hybrid vigour goes further: mixed cells do better, so rare colours always recover. Sickle cell genes persist in people for the same reason, as carrying one copy protects against malaria.</p></section>
 </div>
 </main>
 <script src="genes.js"></script>
@@ -65,16 +67,22 @@ const PRESETS=[
  {name:'Restless patches',rule:'B3/S0123',ranking:'cyclic',eat:1,speed:4.5,text:'Cells can live alone here. The patches are small and the mix stays remarkably even.'},
  {name:'Storm',rule:'B34/S34',ranking:'cyclic',eat:1,speed:4,text:'Three or four neighbours bring a birth, and the whole world boils.'},
  {name:'Mazes without eating',rule:'B3/S234',ranking:'cyclic',eat:0,speed:4.5,text:'The same rule as Chasing mazes with eating switched off. It freezes into confetti almost at once.'},
+ {name:'Hybrid vigour',rule:'B3/S23',mixed:'B3/S0123',ranking:'ordered',eat:0,red:.9,speed:3.5,text:'No eating. Cells with three matching genes live by Conway\'s rule, and mixed cells by a hardier one. It starts with 90% of genes red, yet the rare colours recover until all three are even, because rare genes are mostly found in mixed cells.'},
+ {name:'Conway that won\'t settle',rule:'B3/S23',mixed:'B3/S236',ranking:'ordered',eat:0,speed:4,text:'This looks like ordinary Life, but mixed cells also survive with six neighbours. Inbred patches calm down as usual. When two families meet, their mixed children stir things up again.'},
+ {name:'Hybrid zones',rule:'B3/S01234',mixed:'B3/S67',ranking:'ordered',eat:0,view:'mix',speed:3.5,text:'The reverse: pure cells do well and mixed ones die almost at once. The world splits into pure territories with restless borders where mixed children, shown dark, keep being born and dying. Try starting it at 90% red.'},
  {name:'Small world, no hidden genes',rule:'B3/S0123',ranking:'cyclic',eat:1,hidden:0,world:48,speed:6,text:'Restless patches in a small world, where each cell has one colour, copied from one parent. Before long a colour dies out and the balance collapses. Then set Genes to three and watch it last.'},
 ];
 PRESETS.forEach((p,i)=>$('preset').append(new Option(p.name,i)));
 let w,img,px,seed=4,playing=!reduced,owed=0,last=0,hist,every,pal;
 const rate=()=>2**+$('speed').value;
 function palettes(){const mixOf=(g,keep)=>{const h=g.filter(keep);return h.length?pack([0,1,2].map(k=>h.reduce((t,v)=>t+RGB[v][k],0)/h.length)):pack([222,206,216])};
- const s=i=>w.shows[i+1];pal={show:[pack(PAPER),...TRIPLES.map((g,i)=>pack(RGB[s(i)]))],gene:[pack(PAPER),...TRIPLES.map(g=>mixOf(g,()=>true))],pure:[pack(PAPER),...TRIPLES.map((g,i)=>mixOf(g,v=>v!==s(i)))]}}
-function build(){const n=+$('world').value,r=$('rule').value;w=new GeneLife({size:n,rules:[r,r,r],ranking:$('ranking').value,eat:+$('eat').value,hidden:$('hidden').value==='1',mating:$('mating').value,seed});
+ const s=i=>w.shows[i+1];pal={show:[pack(PAPER),...TRIPLES.map((g,i)=>pack(RGB[s(i)]))],gene:[pack(PAPER),...TRIPLES.map(g=>mixOf(g,()=>true))],pure:[pack(PAPER),...TRIPLES.map((g,i)=>mixOf(g,v=>v!==s(i)))],mix:[pack(PAPER),...TRIPLES.map(g=>new Set(g).size===1?pack(RGB[g[0]]):pack([42,17,64]))]}}
+// The last valid rules typed, so a mistake in a box never reaches the engine.
+let valid={rule:'B3/S23',mixed:''};
+const rules=()=>{for(const k in valid)if($(k).getAttribute('aria-invalid')!=='true')valid[k]=$(k).value;const r=valid.rule,m=valid.mixed||r;return[r,m,m]};
+function build(){const n=+$('world').value;w=new GeneLife({size:n,rules:rules(),ruleBy:'mix',red:$('red').value?+$('red').value:null,ranking:$('ranking').value,eat:+$('eat').value,hidden:$('hidden').value==='1',mating:$('mating').value,seed});
  cv.width=cv.height=n;img=ctx.createImageData(n,n);px=new Uint32Array(img.data.buffer);hist=[];every=1;owed=0;palettes();note();draw()}
-function load(i){const p=PRESETS[i];$('preset').value=i;$('text').textContent=p.text;$('rule').value=p.rule;$('rule').removeAttribute('aria-invalid');$('ranking').value=p.ranking;$('eat').value=p.eat;$('hidden').value=p.hidden??1;$('mating').value='any';$('world').value=p.world||160;$('speed').value=p.speed;$('speedV').textContent=Math.round(rate())+' a second';build()}
+function load(i){const p=PRESETS[i];$('preset').value=i;$('text').textContent=p.text;$('rule').value=p.rule;$('mixed').value=p.mixed||'';$('red').value=p.red||'';$('view').value=p.view||'show';for(const k of['rule','mixed'])$(k).removeAttribute('aria-invalid');$('ranking').value=p.ranking;$('eat').value=p.eat;$('hidden').value=p.hidden??1;$('mating').value='any';$('world').value=p.world||160;$('speed').value=p.speed;$('speedV').textContent=Math.round(rate())+' a second';build()}
 function note(c){if(!c){c=w.census()}hist.push(c.gene);if(hist.length>400){hist=hist.filter((_,i)=>i%2===0);every*=2}}
 function draw(){const p=pal[$('view').value],a=w.cells;for(let i=0;i<px.length;i++)px[i]=p[a[i]];ctx.putImageData(img,0,0);
  const c=w.census(),pc=v=>Math.round(v*100);
@@ -86,13 +94,13 @@ function frame(t){const dt=Math.min(.1,(t-last)/1e3);last=t;if(playing){owed=Mat
 const setPlay=p=>{playing=p;$('play').textContent=p?'Pause':'Play'};
 $('play').onclick=()=>setPlay(!playing);$('one').onclick=()=>{setPlay(false);step();draw()};$('restart').onclick=build;$('fresh').onclick=()=>{seed=1+Math.floor(Math.random()*2e9);build()};
 $('preset').onchange=e=>load(+e.target.value);$('speed').oninput=()=>{$('speedV').textContent=Math.round(rate())+' a second'};$('view').onchange=draw;
-$('world').onchange=$('hidden').onchange=build;
+$('world').onchange=$('hidden').onchange=$('red').onchange=build;
 // These can change while the world runs.
-$('rule').onchange=()=>{const r=$('rule').value.trim().toUpperCase(),ok=/^B[0-8]*\/S[0-8]*$/.test(r);$('rule').setAttribute('aria-invalid',!ok);if(ok){$('rule').value=r;w.setRules([r,r,r])}};
+for(const k of['rule','mixed'])$(k).onchange=()=>{const r=$(k).value.trim().toUpperCase(),ok=/^B[0-8]*\/S[0-8]*$/.test(r)||(k==='mixed'&&!r);$(k).setAttribute('aria-invalid',!ok);if(ok){$(k).value=r;w.setRules(rules())}};
 $('eat').onchange=()=>{w.eat=+$('eat').value};$('mating').onchange=()=>{w.mating=$('mating').value};
 $('ranking').onchange=()=>{w.setRanking($('ranking').value);palettes();draw()};
 function scatter(e){const r=cv.getBoundingClientRect(),n=w.n,x=Math.floor((e.clientX-r.left)/r.width*n),y=Math.floor((e.clientY-r.top)/r.height*n);
- for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++)if(i*i+j*j<=25&&Math.random()<.4){const g=Math.floor(Math.random()*($('hidden').value==='1'?27:3));w.cells[((y+j)%n+n)%n*n+((x+i)%n+n)%n]=1+($('hidden').value==='1'?g:g*13)}draw()}
+ for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++)if(i*i+j*j<=25&&Math.random()<.4)w.cells[((y+j)%n+n)%n*n+((x+i)%n+n)%n]=w.newcomer();draw()}
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);scatter(e)};cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))scatter(e)};
 setPlay(playing);load(1);requestAnimationFrame(t=>{last=t;frame(t)});
 }</script></body></html>

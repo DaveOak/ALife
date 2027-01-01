@@ -17,23 +17,34 @@ const bits = s => [...s].reduce((m, d) => m | 1 << d, 0);
 const parse = r => { const [, b, s] = /^B([0-8]*)\/S([0-8]*)$/.exec(r); return { b: bits(b), s: bits(s) }; };
 
 class GeneLife {
-  // rules: one 'B3/S23' per colour. mating: 'any', 'outbreed' (parents must not all show one colour),
+  // rules: one 'B3/S23' per colour. Or with ruleBy 'mix', one each for cells whose three genes are all
+  // the same, of two colours, and all different. mating: 'any', 'outbreed' (parents must not all show one colour),
   // or 'kin' (they must). mutation: chance that a passed-on gene turns into a random one.
+  // red: if set, the share of genes that start red, with green and blue splitting the rest.
   // hidden: false gives every cell three matching genes, and a child copies one parent outright.
   // eat: a cell dies when at least this many neighbours show the colour that eats it. Red eats green,
   // green eats blue, blue eats red. 0 turns it off.
-  constructor({ size = 128, rules = ['B3/S23', 'B3/S23', 'B3/S23'], ranking = 'ordered', mating = 'any', mutation = 0, eat = 0, hidden = true, seed = 1, fill = 0.35 } = {}) {
+  constructor({ size = 128, rules = ['B3/S23', 'B3/S23', 'B3/S23'], ranking = 'ordered', mating = 'any', mutation = 0, eat = 0, hidden = true, ruleBy = 'colour', red = null, seed = 1, fill = 0.35 } = {}) {
     this.n = size; this.cells = new Uint8Array(size * size); this.next = new Uint8Array(size * size);  // 0 dead, else 1 + triple
-    this.setRanking(ranking);
-    this.setRules(rules); this.mating = mating; this.mutation = mutation; this.eat = eat; this.hidden = hidden;
+    this.ruleBy = ruleBy; this.setRanking(ranking);
+    this.setRules(rules); this.mating = mating; this.mutation = mutation; this.eat = eat; this.hidden = hidden; this.red = red;
     this.seed = seed >>> 0 || 1; this.step = 0; this.births = 0; this.deaths = 0; this.fill(fill);
   }
-  setRanking(r) { this.shows = Uint8Array.from([3, ...TRIPLES.map(RANKINGS[r])]); }
+  setRanking(r) {
+    this.shows = Uint8Array.from([3, ...TRIPLES.map(RANKINGS[r])]);
+    this.lives = this.ruleBy === 'mix' ? Uint8Array.from([3, ...TRIPLES.map(g => new Set(g).size - 1)]) : this.shows;  // which rule a cell lives by
+  }
   setRules(rules) { this.rules = rules; const r = rules.map(parse); this.B = r.map(x => x.b); this.S = r.map(x => x.s); this.anyB = this.B[0] | this.B[1] | this.B[2]; }
   rand() { let x = this.seed; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.seed = x >>> 0; return this.seed / 4294967296; }
-  fill(p) { for (let i = 0; i < this.cells.length; i++) this.cells[i] = this.rand() < p ? 1 + Math.floor(this.rand() * (this.hidden ? 27 : 3)) * (this.hidden ? 1 : 13) : 0; this.step = 0; }
+  // A random live cell.
+  newcomer() {
+    if (this.red === null) return 1 + Math.floor(this.rand() * (this.hidden ? 27 : 3)) * (this.hidden ? 1 : 13);
+    const g = () => { const r = this.rand(); return r < this.red ? 0 : r < (1 + this.red) / 2 ? 1 : 2; };
+    return this.hidden ? 1 + g() + 3 * g() + 9 * g() : 1 + 13 * g();
+  }
+  fill(p) { for (let i = 0; i < this.cells.length; i++) this.cells[i] = this.rand() < p ? this.newcomer() : 0; this.step = 0; }
   run() {
-    const { n, cells, next, shows, B, S, anyB, mating, mutation, eat } = this, near = new Int32Array(8);
+    const { n, cells, next, shows, lives, B, S, anyB, mating, mutation, eat } = this, near = new Int32Array(8);
     let births = 0, deaths = 0;
     for (let y = 0; y < n; y++) {
       const u = (y ? y - 1 : n - 1) * n, m = y * n, d = (y < n - 1 ? y + 1 : 0) * n;
@@ -45,7 +56,7 @@ class GeneLife {
         if (me) {
           const k = shows[me], foe = (k + 2) % 3;
           const safe = !eat || (shows[a0] === foe) + (shows[a1] === foe) + (shows[a2] === foe) + (shows[a3] === foe) + (shows[a4] === foe) + (shows[a5] === foe) + (shows[a6] === foe) + (shows[a7] === foe) < eat;
-          if (safe && S[k] >> c & 1) out = me; else deaths++;
+          if (safe && S[lives[me]] >> c & 1) out = me; else deaths++;
         }
         else if (c >= 3 && anyB >> c & 1) {
           let k = 0;
@@ -58,7 +69,7 @@ class GeneLife {
             let g0 = TRIPLES[near[0] - 1][g[0]], g1 = TRIPLES[near[1] - 1][g[1]], g2 = TRIPLES[near[2] - 1][g[2]];
             if (mutation) { if (this.rand() < mutation) g0 = this.rand() * 3 | 0; if (this.rand() < mutation) g1 = this.rand() * 3 | 0; if (this.rand() < mutation) g2 = this.rand() * 3 | 0; }
             const child = this.hidden ? 1 + g0 + 3 * g1 + 9 * g2 : near[q % 3];
-            if (B[shows[child]] >> c & 1) { out = child; births++; }
+            if (B[lives[child]] >> c & 1) { out = child; births++; }
           }
         }
         next[m + x] = out;
