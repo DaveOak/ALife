@@ -64,9 +64,15 @@ It was checked against his C code, built with memory joined into a ring, 32-bit 
 random numbers. Memory and every organism matched at all 3,540 checks across 30 runs, including 24 that
 started from scrambled code.
 
-With 65,536 bytes and high mutation, six runs of 14 million rounds all survived. The mutation rate there is
-128 times the original's default per byte, so that things happen within minutes. With 16,384 bytes and
-very high mutation, 93 of 94 had collapsed to under 12 organisms within 4 million.
+With 65,536 bytes and high mutation, two of six worlds had collapsed to under 12 organisms by 16.5 million
+rounds, including the one the page opens with. The other four were still going when stopped, at 36 million
+or more. The mutation rate there is 128 times the original's default per byte, so that things happen within
+minutes. With 16,384 bytes and very high mutation, 93 of 94 had collapsed within 4 million.
+
+Oliver [described](https://www.youtube.com/watch?v=S8ea0_3ZuEs) storms, walkers, reefs, nests and
+"metabolism" in an earlier version. Storms and metabolism turn up here within a few million rounds, and so do
+short kinds that breed through each other's code, as walkers do. One world grew something like a reef, over
+2 billion rounds after it had collapsed. Full nests haven't been seen.
 
 ## Lenia
 
